@@ -2,6 +2,8 @@
 import { S, R, LS, all, get, put, patch, del, upsert } from './store.js';
 import { day, iso, addDays, pad } from './parse.js';
 import { CATS, guess } from './money.js';
+import { lunar, isLunar } from './lunar.js';
+import { holidays } from './holidays.js';
 const today = () => iso(new Date());
 
 export const REPEAT = ['daily', 'weekday', 'weekly', 'monthly'];
@@ -104,7 +106,20 @@ export function moveBlock(L, id, n) { const i = L.indexOf(id), j = i + n; if (i 
 
 const inMonth = (m, dd) => m + '-' + pad(Math.min(dd, monthEnd(m + '-01'))), nextMonth = m => { const [y, n] = m.split('-').map(Number); return n === 12 ? y + 1 + '-01' : y + '-' + pad(n + 1); }, prevMonth = m => addDays(m + '-01', -1).slice(0, 7);
 /** 倒數日下一次是哪一天。每年重複的,2/29 在平年算 2/28。 */
-export function nextDate(x, d) { if (!x.y || x.d >= d) return x.d; const at = y => inMonth(y + x.d.slice(4, 7), +x.d.slice(8)), y = +d.slice(0, 4); return at(y) >= d ? at(y) : at(y + 1); }
+export function nextDate(x, d) {
+  if (!x.y || x.d >= d) return x.d; if (x.y === 2) { const L = lunar(x.d); if (L) for (let i = 0, v = d; i < 400; i++, v = addDays(v, 1)) if (isLunar(v, L.m, L.d)) return v; return x.d; }
+  const at = y => inMonth(y + x.d.slice(4, 7), +x.d.slice(8)), y = +d.slice(0, 4); return at(y) >= d ? at(y) : at(y + 1);
+}
+/** 重要日子的種類。 */
+export const KINDS = ['birth', 'anniv', 'plan', 'other'];
+/** 落在這一天的重要日子。 */
+export function datesOn(d) { const L = all('cd'); return L.filter(x => { if (x.d === d) return true; if (!x.y || x.d > d) return false; if (x.y === 2) { const o = lunar(x.d); return !!o && isLunar(d, o.m, o.d); } return nextDate(x, d) === d; }); }
+/** 使用者選的地區和要不要顯示不放假的節日。 */
+export const region = () => get('tools').reg || '';
+export const daysOff = d => holidays(region(), d, get('tools').fest !== 0);
+/** 從這一天起,接下來的節日和重要日子。連續放假只列第一天。 */
+export function upcoming(d, within = 90, max = 8) { const out = []; let was = new Set(daysOff(addDays(d, -1)).map(x => x.n)); for (let i = 0, v = d; i < within && out.length < max; i++, v = addDays(v, 1)) { const H = daysOff(v); for (const x of datesOn(v)) out.push({ d: v, x }); for (const x of H) if (!was.has(x.n) && x.off >= 0) out.push({ d: v, n: x.n, off: x.off }); was = new Set(H.map(x => x.n)); } return out.slice(0, max); }
+
 /** 固定支出最近一次已經到期的月份。新增時從下一次開始記,不補以前的。 */
 export const lastDue = (dd, d) => inMonth(d.slice(0, 7), dd) <= d ? d.slice(0, 7) : prevMonth(d.slice(0, 7));
 export const startFix = (dd, d) => inMonth(d.slice(0, 7), dd) === d ? prevMonth(d.slice(0, 7)) : lastDue(dd, d);

@@ -13,6 +13,8 @@ I wanted a planner I could speak to, on both my phone and laptop, with to-dos, p
 - **Speech and typing**: “Meeting tomorrow at 3pm, bank at 4pm” becomes two to-dos. “Lunch 12” becomes an expense.
 - **Day, week, month, year**: timeline, deadlines, repeats, habits. Swipe or use the arrow keys to turn the page.
 - **Choose your pages**: pick them on first open, change them with “+” in the sidebar. The list resizes to fit.
+- **Holidays**: choose Taiwan, mainland China, Hong Kong, Japan, the US or the UK. Public holidays, substitute days, make-up working days and festivals appear in the calendar and on Today. Can be turned off.
+- **Important dates**: birthdays, anniversaries and plans with a place and notes, repeating yearly by the solar or lunar calendar. With notifications on, you’re reminded the day before and on the day.
 - **Money**: manual entry, automatic categories, monthly budget, and Taiwan e-invoice barcode and CSV import.
 - **Focus mode**: write what you’ll work on or pick a to-do, choose a color, then count down or count up. The full-screen timer shows the task, time, and start and end times, and can be paused.
 - **Notebooks**: make your own, with 18 hand-drawn covers and 6 colors.
@@ -27,6 +29,7 @@ I wanted a planner I could speak to, on both my phone and laptop, with to-dos, p
 
 ## What’s new
 
+- **0.9.0**: Public holidays and festivals for six regions, important dates with a place and notes, lunar birthdays.
 - **0.8.0**: New focus mode: your own task name, 6 colors, countdown or count up, pause, and a list of today’s sessions.
 - **0.7.0**: Six optional tools, Arrange Today, and a step-by-step GitHub sync guide in Settings.
 - **0.6.0**: Voice button can be turned off.
@@ -84,7 +87,7 @@ Your plan is stored in the browser. Clearing browser data deletes it.
 | Android, other desktop browsers | Settings → Backup → Back up now. The file is saved in Downloads |
 | Automatic backup on a phone | Connect GitHub under Settings → Sync |
 
-- **Backed up**: tasks, events, habits, projects, goals, SWOT, journal, mood, notes, spending, budget, invoice barcode, AI chats, countdowns, water, medicine, shopping list, task sets, fixed costs, focus records.
+- **Backed up**: tasks, events, habits, projects, goals, SWOT, journal, mood, notes, spending, budget, invoice barcode, AI chats, countdowns, water, medicine, shopping list, task sets, fixed costs, focus records, important dates.
 - **Not backed up**: photos, AI settings and keys, GitHub token, sync password, and look, language and notification settings.
 - Backup files are not encrypted.
 
@@ -93,16 +96,25 @@ Your plan is stored in the browser. Clearing browser data deletes it.
 Do this once on each device. GitHub tokens and gists are free.
 
 1. In Plainday, open Settings → Sync, click “Create a token (gist only)” and sign in to GitHub.
-2. Choose an expiration, click **Generate token** at the bottom, then copy the token. It is shown only once.
-3. Back in Plainday, paste the token, set an encryption password of at least 8 characters, and click “Connect”.
-4. On your other devices, enter the same token and the same password.
+2. Expiration: choose “No expiration”, so you only set this up once. For extra safety, choose 90 days.
+3. Select scopes: only “gist” should be checked. It usually is already. Leave everything else empty.
+4. Scroll to the bottom and click the green “**Generate token**” button.
+5. Copy the token that starts with ghp_. It is shown only once.
+6. Back in Plainday, paste the token, set an encryption password of at least 8 characters, and click “Connect”.
+7. On your other devices, enter the same token and the same password.
 
 - Your plan is stored in a secret gist in your own account, encrypted before upload. It never goes into this public project.
 - Without the password, the copy on GitHub can’t be opened.
-- Don’t share the token. Anyone who has it can change or delete your gists.
-- When the token expires, syncing stops. Choose “Stop syncing”, create a new token and connect with the same password.
+- Don’t share the token. Anyone who has it can change or delete your gists. If it leaks, delete it on GitHub under Settings → Developer settings → Personal access tokens.
+- If you chose an expiration date, syncing stops when it passes and your plan stays on your devices. Choose “Stop syncing”, create a new token and connect with the same password.
 - Photos and AI keys are not synced.
 - A folder backup is then optional. Deletions sync too, so keep one on a computer for important plans.
+
+## Holiday data
+
+Days off for Taiwan, mainland China, Hong Kong and Japan cover 2026 and 2027, and the UK (England and Wales) to 2029, as published by each government. US federal holidays are calculated from the rules. Later years show festivals only until official dates are added. Lunar dates follow the Hong Kong Observatory tables for 1930 to 2060. Company holidays may differ.
+
+Sources: [DGPA Taiwan](https://www.dgpa.gov.tw/), [gov.cn](https://www.gov.cn/), [Hong Kong 1823](https://www.1823.gov.hk/), [Cabinet Office Japan](https://www8.cao.go.jp/chosei/shukujitsu/gaiyou.html), [GOV.UK](https://www.gov.uk/bank-holidays), [OPM](https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/), [Hong Kong Observatory](https://www.hko.gov.hk/en/gts/time/conversion.htm).
 
 ## Where data goes
 
