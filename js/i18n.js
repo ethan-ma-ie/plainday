@@ -2,12 +2,13 @@
 import en from '../lang/en.js';
 import zh from '../lang/zh-TW.js';
 import cn from '../lang/zh-CN.js';
+import ja from '../lang/ja.js';
 import { LS } from './store.js';
 import { day, iso, addDays } from './parse.js';
 
 export const NAME = 'Plainday';
-export const LANGS = { 'zh-TW': zh, 'zh-CN': cn, en };
-const guess = () => { for (const l of globalThis.navigator?.languages || ['en']) { if (LANGS[l]) return l; if (/^zh/i.test(l)) return /hans|cn|sg|my/i.test(l) ? 'zh-CN' : 'zh-TW'; if (/^en/i.test(l)) return 'en'; } return 'en'; };
+export const LANGS = { 'zh-TW': zh, 'zh-CN': cn, en, ja };
+const guess = () => { for (const l of globalThis.navigator?.languages || ['en']) { if (LANGS[l]) return l; if (/^zh/i.test(l)) return /hans|cn|sg|my/i.test(l) ? 'zh-CN' : 'zh-TW'; if (/^en/i.test(l)) return 'en'; if (/^ja/i.test(l)) return 'ja'; } return 'en'; };
 export let lang = 'en';
 let cache = {};
 export function setLang(l) { lang = LANGS[l] ? l : guess(); cache = {}; if (globalThis.document) document.documentElement.lang = lang; }
@@ -24,7 +25,7 @@ export const fmt = (d, o) => F(o).format(day(d));
 export const today = () => iso(new Date());
 export const hm = (x = new Date()) => String(x.getHours()).padStart(2, '0') + ':' + String(x.getMinutes()).padStart(2, '0');
 export const md = d => fmt(d, { month: 'short', day: 'numeric' });
-export const wd = d => fmt(d, { weekday: lang.startsWith('zh') ? 'narrow' : 'short' });
+export const wd = d => fmt(d, { weekday: /^(zh|ja)/.test(lang) ? 'narrow' : 'short' });
 export const nice = d => d === today() ? t('today') : d === addDays(today(), 1) ? t('tomorrow') : d === addDays(today(), -1) ? t('yesterday') : fmt(d, { month: 'short', day: 'numeric', weekday: 'short', ...(d.slice(0, 4) === today().slice(0, 4) ? {} : { year: 'numeric' }) });
 export const gap = d => Math.round((day(d) - day(today())) / 864e5);
 export const big = n => new Intl.NumberFormat(lang, { notation: 'compact', maximumFractionDigits: 1 }).format(+n || 0);

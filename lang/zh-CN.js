@@ -27,7 +27,7 @@ export default {
   aiTip: '可以连接多个 AI。使用时，计划内容会传给该服务。', service: '服务', customApi: '其他（OpenAI 兼容）', address: '网址', key: 'API 密钥', getKey: '申请密钥', model: '模型',
   listModels: '列出模型', ollamaTip: 'Ollama 环境变量', voice: '语音', voiceOn: '语音识别由浏览器处理：Chrome 传给 Google，Safari 传给 Apple。', voiceKbd: '请用键盘上的麦克风键。',
   listening: '聆听中', kbdHint: '请用键盘上的麦克风键', micSilent: '没有收到声音，请用键盘上的麦克风键。', micBlocked: '麦克风无法使用，请用键盘上的麦克风键。', remind: '提醒',
-  remindTip: 'Plainday 开着时才会提醒。', remindAsk: '打开通知', remindOn: '通知已打开', icsAll: '下载全部行程（.ics）', toGoogle: '加到 Google 日历', toIcs: '下载 .ics',
+  remindTip: 'Plainday 开着时才会提醒。', icsAll: '下载全部行程（.ics）', toGoogle: '加到 Google 日历', toIcs: '下载 .ics',
   install: '安装', installNow: '安装', installTip: 'iPhone：Safari“分享”→“加入主屏幕”。Android、电脑：浏览器菜单“安装”。', data: '数据', dataTip: '清除浏览器数据会删除计划，请先备份。',
   backup: '下载备份', restore: '导入备份', wipe: '清空数据', restoreTip: '与现有内容合并', pasteHere: '粘贴备份内容', restored: '已导入 {n} 条', restoreBad: '不是 Plainday 备份文件',
   wipeAsk: '删除这台设备上的计划、日记和照片，无法撤销。', wiped: '已清空', newTask: '新增', editTask: '修改', what: '名称', date: '日期', repeat: '重复', noRepeat: '不重复', daily: '每天',
@@ -54,4 +54,6 @@ export default {
   doThis: '照这个建议修改我的计划。', autoInv: '自动读取“下载”文件夹', autoInvTip: '', autoNone: '“下载”文件夹没有发票文件', menuHello: '选择要用的功能', menuEdit: '加减功能', menuTip: '',
   menuAdd: '加减功能', newSpend: '记一笔', catAuto: '自动分类', pg_calendar: '周、月、年', pg_projects: '步骤和期限', pg_money: '花费和预算', pg_focus: '计时',
   pg_goals: '年度目标、愿景板', pg_journal: '心情、每日三省', pg_notes: '笔记本、金句', pg_assistant: 'AI 对话', pg_computer: '电脑状态、token', item: '项目',
+  look_purple: '淡紫色', look_custom: '自定义', colorCode: '色号', badHex: '色号错误，例如 #efe9fc',
+  alert: '弹出通知', alertBlocked: '浏览器拦截了通知，请到浏览器的网站设置改成允许。', alertNone: '这个浏览器不能弹出通知。iPhone 请先添加到主屏幕。',
 };

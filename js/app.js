@@ -8,7 +8,7 @@ import { cash, CURS } from './cash.js';
 import * as motion from './motion.js';
 import { t, lang, LANGS, NAME, setLang, today, hm, nice, ago, wd } from './i18n.js';
 import { tasksOn, isDone, weekStart, progress, newTask, toggle, newId, apply, OPS, str, newSpend, addInvoices, spent } from './rules.js';
-import { V, I, ui, esc, page, navHtml, taskForm, projForm, restoreForm, askForm, menuForm, mine, PICK } from './views.js';
+import { V, I, ui, esc, page, navHtml, taskForm, projForm, restoreForm, askForm, menuForm, mine, PICK, alerts } from './views.js';
 import { spendForm, walletForm, carrierCard, invoiceForm, bookForm, book, inBook, clock, nextArt } from './pages.js';
 import * as ai from './ai.js';
 import * as voice from './voice.js';
@@ -118,8 +118,9 @@ async function hello() {
 
 /* ---------- 提醒 ---------- */
 const told = new Set(); let last = today();
-async function notify(s) { toast(s); if (!('Notification' in window) || Notification.permission !== 'granted') return; const reg = await navigator.serviceWorker?.getRegistration(); try { reg ? reg.showNotification(NAME, { body: s, icon: 'icons/192.png' }) : new Notification(NAME, { body: s }); } catch {} }
-setInterval(() => { const n = hm(), d = today(); for (const x of tasksOn(d)) if (x.s === n && !isDone(x, d) && !told.has(x.id + d)) { told.add(x.id + d); notify(`${n} ${x.t}`); } if (last !== d) { if (ui.d === last) ui.d = d; last = d; render(); } state(); }, 2e4);
+async function notify(s) { toast(s); if (!alerts() || !('Notification' in window) || Notification.permission !== 'granted') return; const reg = await navigator.serviceWorker?.getRegistration().catch(() => null); try { reg ? reg.showNotification(NAME, { body: s, icon: 'icons/192.png' }) : new Notification(NAME, { body: s }); } catch {} }
+// 分頁在背景時瀏覽器可能一分鐘才叫一次,所以上一分鐘的也算
+setInterval(() => { const n = hm(), d = today(), late = hm(new Date(Date.now() - 6e4)); for (const x of tasksOn(d)) if ((x.s === n || x.s === late) && !isDone(x, d) && !told.has(x.id + d)) { told.add(x.id + d); if (alerts()) notify(`${x.s} ${x.t}`); } if (last !== d) { if (ui.d === last) ui.d = d; last = d; render(); } state(); }, 2e4);
 
 /* ---------- 照片(只留在這台) ---------- */
 const photos = async () => { for (const id of await store.blob.keys()) if (!ui.imgs.some(x => x.id === id)) { const b = await store.blob.get(id); if (b) ui.imgs.push({ id, url: URL.createObjectURL(b) }); } if (page() === 'goals') render(); };
@@ -143,7 +144,7 @@ const A = {
   copy: e => copy(get(e.id).t), talk: e => { const s = get(e.id).t; A.nchat(); go('assistant'); chat(s); }, nchat: () => { ui.chat = put(newId('c'), { k: 'chat', t: '', ms: [], at: Date.now() }); render(true); $('#ci')?.focus(); }, ochat: e => { ui.chat = e.id; render(true); }, mcopy: e => copy(get(ui.chat).ms[e.i].c), msave: e => act(t('saved'), () => put(newId('n'), { k: e.m, t: get(ui.chat).ms[e.i].c, at: Date.now(), src: t('assistant') })), redo: () => chat('', true),
   collect, look: e => { LS.set('look', e.m); applyLook(); render(true, true); }, pics: e => { LS.set('pics', +e.m); render(true, true); }, motion: e => { LS.set('motion', +e.m); render(true, true); }, lang: e => { LS.set('lang', e.m); setLang(e.m); words(); state(); render(true); }, ws: e => { LS.set('ws', +e.m); render(true, true); },
   syncNow: () => pull(true), syncOff: async () => { await sync.disconnect(); LS.set('syncOff', 1); lastErr = ''; state(); render(true); }, aiOff: e => { ai.keep(ai.list().filter(c => c.id !== e.id)); ui.ai = ui.models = ui.who = null; render(true); }, aiAdd: e => { ui.ai = e.m ? null : { kind: Object.keys(ai.PRESET).find(k => !ai.list().some(c => c.kind === k)) || 'custom' }; ui.models = null; render(true); }, aiEdit: e => { ui.ai = { ...ai.conf(e.id) }; ui.models = null; render(true); }, aiMain: e => { const L = ai.list(); ai.keep([...L.filter(c => c.id === e.id), ...L.filter(c => c.id !== e.id)]); ui.who = null; render(true); }, models: () => { ui.ai = aiForm(); return busy('models', async () => { ui.models = await ai.models(ui.ai); if (!ui.ai.model) ui.ai.model = ui.models[0] || ''; }); },
-  notify: async () => { await Notification.requestPermission(); render(true); }, ics: () => download(NAME + '.ics', ics(all('task').filter(x => !x.done)), 'text/calendar'), icsOne: e => download(NAME + '.ics', ics([{ id: e.id, ...get(e.id) }]), 'text/calendar'), install: async () => { const p = ui.install; ui.install = null; await p.prompt(); render(true); },
+  alert: async e => { const on = +e.m; LS.set('alert', on); render(true, true); if (!on) return; if (!('Notification' in window)) return toast(t('alertNone')); const p = Notification.permission === 'default' ? await Notification.requestPermission() : Notification.permission; if (p !== 'granted') { LS.set('alert', 0); render(true, true); if (p === 'denied') toast(t('alertBlocked')); } }, ics: () => download(NAME + '.ics', ics(all('task').filter(x => !x.done)), 'text/calendar'), icsOne: e => download(NAME + '.ics', ics([{ id: e.id, ...get(e.id) }]), 'text/calendar'), install: async () => { const p = ui.install; ui.install = null; await p.prompt(); render(true); },
   backup: () => download(`${NAME}-${today()}.json`, store.backup(), 'application/json'), restore: () => show(restoreForm()), wipe: () => show(askForm(t('wipe'), t('wipeAsk'), 'wipeYes', t('wipe'))), wipeYes: async () => { dlg.close(); await sync.disconnect(); LS.set('syncOff', 1); await store.wipe(); ui.imgs = []; state(); toast(t('wiped')); render(true); },
 };
 document.addEventListener('click', ev => { const b = ev.target.closest('[data-a]'); if (!b || b.disabled) return; const own = b.closest('[data-id]'); A[b.dataset.a]?.({ ...own?.dataset, ...b.dataset }, b); });
@@ -227,3 +228,8 @@ if ('serviceWorker' in navigator) {
   const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.register('sw.js').then(r => { ui.sw = r; const ready = () => r.waiting && had && toast(t('newVersion'), 'reload'); ready(); r.addEventListener('updatefound', () => r.installing?.addEventListener('statechange', ready)); }).catch(() => {});
   let once; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !once) { once = 1; flush(); location.reload(); } });
 }
+// 自訂色號:拖色盤時馬上看到,打色號則是按 Enter 或離開欄位才套用
+const hue = v => { LS.set('hue', v); applyLook(); const s = document.querySelector('.sw-custom'); if (s) s.style.background = v; };
+main.addEventListener('input', e => { if (e.target.id === 'hue') { hue(e.target.value); $('#hex').value = e.target.value; } });
+main.addEventListener('change', e => { if (e.target.id !== 'hex') return; const v = hexOf(e.target.value); if (!v) return toast(t('badHex')); hue(v); e.target.value = $('#hue').value = v; });
+main.addEventListener('keydown', e => { if (e.target.id === 'hex' && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); e.target.blur(); } });

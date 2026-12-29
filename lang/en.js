@@ -41,8 +41,8 @@ export default {
   voice: 'Voice', voiceOn: 'Your browser handles speech: Chrome sends it to Google, Safari to Apple.',
   voiceKbd: 'Use the microphone key on your keyboard.', listening: 'Listening', kbdHint: 'Use the microphone key on your keyboard',
   micSilent: 'No sound. Use the microphone key on your keyboard.', micBlocked: 'Microphone unavailable. Use the microphone key on your keyboard.',
-  remind: 'Reminders', remindTip: 'Reminders only appear while Plainday is open.', remindAsk: 'Turn on notifications',
-  remindOn: 'Notifications are on', icsAll: 'Download all events (.ics)', toGoogle: 'Add to Google Calendar', toIcs: 'Download .ics',
+  remind: 'Reminders', remindTip: 'Reminders only appear while Plainday is open.',
+  icsAll: 'Download all events (.ics)', toGoogle: 'Add to Google Calendar', toIcs: 'Download .ics',
   install: 'Install', installNow: 'Install', installTip: 'iPhone: Safari Share → Add to Home Screen. Android, computer: Install in the browser menu.',
   data: 'Data', dataTip: 'Clearing browser data deletes your plan. Back up first.', backup: 'Download backup', restore: 'Import backup',
   wipe: 'Erase data', restoreTip: 'Merges with current content', pasteHere: 'Paste a backup', restored: 'Imported {n} item | Imported {n} items',
@@ -84,4 +84,6 @@ export default {
   newSpend: 'Add spending', catAuto: 'Automatic', pg_calendar: 'Week, month and year', pg_projects: 'Steps and deadlines',
   pg_money: 'Spending and budget', pg_focus: 'Timer', pg_goals: 'Yearly goals, vision board', pg_journal: 'Mood, three questions',
   pg_notes: 'Notebooks, quotes', pg_assistant: 'AI chat', pg_computer: 'Computer status, tokens', item: 'Item',
+  look_purple: 'Lilac', look_custom: 'Custom', colorCode: 'Color code', badHex: 'Wrong color code. Example: #efe9fc',
+  alert: 'Notifications', alertBlocked: 'Your browser is blocking notifications. Allow them in its site settings.', alertNone: 'This browser can’t show notifications. On iPhone, add Plainday to the Home Screen first.',
 };

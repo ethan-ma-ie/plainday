@@ -27,7 +27,7 @@ export default {
   aiTip: '可以連接多個 AI。使用時，計劃內容會傳給該服務。', service: '服務', customApi: '其他（OpenAI 相容）', address: '網址', key: 'API 金鑰', getKey: '申請金鑰', model: '模型',
   listModels: '列出模型', ollamaTip: 'Ollama 環境變數', voice: '語音', voiceOn: '語音辨識由瀏覽器處理：Chrome 傳給 Google，Safari 傳給 Apple。', voiceKbd: '請用鍵盤上的麥克風鍵。',
   listening: '聆聽中', kbdHint: '請用鍵盤上的麥克風鍵', micSilent: '沒有收到聲音，請用鍵盤上的麥克風鍵。', micBlocked: '麥克風無法使用，請用鍵盤上的麥克風鍵。', remind: '提醒',
-  remindTip: 'Plainday 開著時才會提醒。', remindAsk: '打開通知', remindOn: '通知已打開', icsAll: '下載全部行程（.ics）', toGoogle: '加到 Google 日曆', toIcs: '下載 .ics',
+  remindTip: 'Plainday 開著時才會提醒。', icsAll: '下載全部行程（.ics）', toGoogle: '加到 Google 日曆', toIcs: '下載 .ics',
   install: '安裝', installNow: '安裝', installTip: 'iPhone：Safari「分享」→「加入主畫面」。Android、電腦：瀏覽器選單「安裝」。', data: '資料', dataTip: '清除瀏覽器資料會刪除計劃，請先備份。',
   backup: '下載備份', restore: '匯入備份', wipe: '清空資料', restoreTip: '與現有內容合併', pasteHere: '貼上備份內容', restored: '已匯入 {n} 筆', restoreBad: '不是 Plainday 備份檔',
   wipeAsk: '刪除這台裝置上的計劃、日記和照片，無法復原。', wiped: '已清空', newTask: '新增', editTask: '修改', what: '名稱', date: '日期', repeat: '重複', noRepeat: '不重複', daily: '每天',
@@ -54,4 +54,6 @@ export default {
   doThis: '照這個建議修改我的計劃。', autoInv: '自動讀取「下載」資料夾', autoInvTip: '', autoNone: '「下載」資料夾沒有發票檔', menuHello: '選擇要用的功能', menuEdit: '加減功能', menuTip: '',
   menuAdd: '加減功能', newSpend: '記一筆', catAuto: '自動分類', pg_calendar: '週、月、年', pg_projects: '步驟和期限', pg_money: '花費和預算', pg_focus: '計時',
   pg_goals: '年度目標、願景板', pg_journal: '心情、每日三省', pg_notes: '筆記本、金句', pg_assistant: 'AI 對話', pg_computer: '電腦狀態、token', item: '項目',
+  look_purple: '淡紫色', look_custom: '自訂', colorCode: '色號', badHex: '色號錯誤，例如 #efe9fc',
+  alert: '跳通知', alertBlocked: '瀏覽器擋住了通知，請到瀏覽器的網站設定改成允許。', alertNone: '這個瀏覽器不能跳通知。iPhone 請先加入主畫面。',
 };

@@ -1,31 +1,31 @@
 // 記帳:一句話變成一筆、讀發票檔和發票 QR code、畫手機條碼。這裡不碰畫面也不連網,可以單獨測試。
-import { addDays, quick, iso } from './parse.js';
+import { addDays, quick, iso, isJa } from './parse.js';
 export const CATS = ['food', 'move', 'shop', 'home', 'fun', 'health', 'learn', 'other'];
 const WORDS = {
-  move: /加油|中油|石油|停車|停车|高鐵|高铁|[台臺]鐵|捷運|地鐵|地铁|悠遊|計程車|出租车|打车|公車|公交|客運|[車车]票|[機机]票|火[車车]|\b(uber|taxi|bus|train|metro|subway|parking|fuel|gas|flight)\b/i,
-  health: /[藥药]|[診诊]所|[醫医]|掛號|挂号|牙|健身|\b(gym|doctor|dentist|pharmacy|medicine|clinic)\b/i,
-  home: /房租|水[費费]|[電电][費费]|瓦斯|網路費|网费|電信|[話话][費费]|管理[費费]|保[險险]|房[貸贷]|\b(rent|electric\w*|water bill|internet|phone bill|insurance|utilit\w+)\b/i,
-  fun: /[電电]影|[遊游][戲戏]|唱歌|KTV|旅[遊行館]|演唱|展覽|\b(netflix|spotify|steam|movies?|games?|concert)\b/i,
-  learn: /[書书](?!包)|[課课]|[學学][費费]|文具|補習|\b(books?|course|tuition|class)\b/i,
-  food: /早餐|午餐|晚餐|[宵消]夜|餐|[飯饭]|[麵面]|便[當当]|咖啡|茶|[飲饮]|奶|菜|肉|水果|零食|[點点]心|甜[點点]|蛋糕|超商|便利|全家|萊爾富|7-?11|7-ELEVEN|全聯|家樂福|超市|\b(coffee|lunch|dinner|breakfast|brunch|snacks?|tea|grocer\w+|food|restaurant|pizza|supermarket)\b/i,
-  shop: /衣|鞋|[褲裤]|包|手[機机]|[電电][腦脑]|耳[機机]|家[電电]|蝦皮|momo|pchome|淘宝|京东|\b(amazon|shirt|shoes|clothes|headphones|laptop|phone)\b/i,
+  move: /電車|切符|タクシー|バス(?!ケ|タ)|駐車|ガソリン|新幹線|地下鉄|定期券|加油|中油|石油|停車|停车|高鐵|高铁|[台臺]鐵|捷運|地鐵|地铁|悠遊|計程車|出租车|打车|公車|公交|客運|[車车]票|[機机]票|火[車车]|\b(uber|taxi|bus|train|metro|subway|parking|fuel|gas|flight)\b/i,
+  health: /薬|病院|歯医者|ジム|[藥药]|[診诊]所|[醫医]|掛號|挂号|牙|健身|\b(gym|doctor|dentist|pharmacy|medicine|clinic)\b/i,
+  home: /家賃|電気代|水道代|ガス代|通信費|保険|房租|水[費费]|[電电][費费]|瓦斯|網路費|网费|電信|[話话][費费]|管理[費费]|保[險险]|房[貸贷]|\b(rent|electric\w*|water bill|internet|phone bill|insurance|utilit\w+)\b/i,
+  fun: /映画|ゲーム|カラオケ|旅行|ライブ|[電电]影|[遊游][戲戏]|唱歌|KTV|旅[遊行館]|演唱|展覽|\b(netflix|spotify|steam|movies?|games?|concert)\b/i,
+  learn: /本(?:代|を|$)|教科書|授業|講座|[書书](?!包)|[課课]|[學学][費费]|文具|補習|\b(books?|course|tuition|class)\b/i,
+  food: /ランチ|ディナー|朝食|昼食|夕食|朝ごはん|昼ごはん|晩ごはん|弁当|コーヒー|カフェ|お茶|スーパー|コンビニ|居酒屋|ラーメン|お菓子|パン(?!ツ|フ)|早餐|午餐|晚餐|[宵消]夜|餐|[飯饭]|[麵面]|便[當当]|咖啡|茶|[飲饮]|奶|菜|肉|水果|零食|[點点]心|甜[點点]|蛋糕|超商|便利|全家|萊爾富|7-?11|7-ELEVEN|全聯|家樂福|超市|\b(coffee|lunch|dinner|breakfast|brunch|snacks?|tea|grocer\w+|food|restaurant|pizza|supermarket)\b/i,
+  shop: /服|靴|シャツ|イヤホン|スマホ|衣|鞋|[褲裤]|包|手[機机]|[電电][腦脑]|耳[機机]|家[電电]|蝦皮|momo|pchome|淘宝|京东|\b(amazon|shirt|shoes|clothes|headphones|laptop|phone)\b/i,
 };
 export const guess = s => Object.keys(WORDS).find(k => WORDS[k].test(s || '')) || 'other';
 
 const NUM = '(\\d{1,3}(?:,\\d{3})+|\\d+)(\\.\\d{1,2})?\\s*(萬|万|千|k\\b)?', SIGN = '(?:nt\\$|us\\$|hk\\$|[$¥€£])', UNIT = '(?:元|[塊块][錢钱]?|圓|円|(?:dollars?|bucks|euros?|pounds?|yen|usd|ntd|twd|eur|gbp|jpy)\\b)';
-const PAID = /花了?|付了?|用了|用掉|\b(spent|paid|cost)\b/gi, INC = /收入|薪水|薪[資资]|工[資资]|[獎奖]金|[領领]到|[進进][帳账]|[賺赚]|退款|\b(income|salary|got paid|earned|refund)\b/i;
+const PAID = /花了?|付了?|用了|用掉|(?:を|に|で)?(?:使った|買った|支払った|払った|かかった)|\b(spent|paid|cost)\b/gi, INC = /收入|薪水|薪[資资]|工[資资]|[獎奖]金|[領领]到|[進进][帳账]|[賺赚]|退款|給料|給与|収入|ボーナス|\b(income|salary|got paid|earned|refund)\b/i;
 const SEVEN = '\ue711'; // 「7-11 早餐」是便利商店,不是七月十一日
-const PLAN = /提醒|[記记]得|要[交付繳缴買买]|預計|预计|\b(remind|remember|need to|have to|going to)\b/i;
+const PLAN = /提醒|[記记]得|要[交付繳缴買买]|預計|预计|予定|忘れ|[払買]う|たい$|\b(remind|remember|need to|have to|going to)\b/i;
 /** 「午餐花了 120」→ { t, amt, d, inc }。loose 用在記帳頁:只有數字、沒寫「元」也算。看起來是還沒發生的事就回傳 null。 */
 export function money(text, today, loose = false) {
   let s = ' ' + String(text).normalize('NFKC').trim().replace(/[。.!]+$/, '').replace(/7-11/g, SEVEN) + ' ', m, d = today; if (s.length > 82 || (!loose && PLAN.test(s))) return null;
   const cut = re => { m = s.match(re); if (m) s = s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length); return m; };
   const book = !!cut(/[記记](?:[帳账]|一[筆笔])/), paid = s.search(PAID) >= 0, inc = INC.test(s), sure = book || paid || inc || loose;
-  if (cut(/前天|\b(the )?day before yesterday\b/i)) d = addDays(today, -2); else if (cut(/昨[天日晚]|\byesterday\b/i)) d = addDays(today, -1); else cut(/今[天日早晚]|\btoday\b/i);
+  if (cut(/一昨日|おととい|前天|\b(the )?day before yesterday\b/i)) d = addDays(today, -2); else if (cut(/昨[天日晚夜]|きのう|\byesterday\b/i)) d = addDays(today, -1); else cut(/今[天日早晚朝夜晩]|\btoday\b/i);
   const hit = cut(new RegExp(SIGN + '\\s*' + NUM + '\\s*' + UNIT + '?', 'i')) || cut(new RegExp('(?<![\\d.])' + NUM + '\\s*' + UNIT, 'i'))
     || (sure && cut(new RegExp('(?:花了?|付了?|用了|spent|paid|cost)\\s*' + NUM, 'i'))) || (sure && cut(new RegExp('(?<![\\d.:/-])' + NUM + '(?![\\d:/-]|\\s*[月日號号點点時时])(?=[^\\d]*$)', 'i')));
-  if (!hit) return null; const amt = Math.round(100 * parseFloat(hit[1].replace(/,/g, '') + (hit[2] || '')) * ({ 萬: 1e4, 万: 1e4, 千: 1e3, k: 1e3 }[hit[3]?.toLowerCase()] || 1)) / 100; if (!(amt > 0 && amt < 1e9)) return null;
-  const tidy = x => x.replace(PAID, ' ').replace(/\s+/g, ' ').trim().replace(/^[,、:\s-]+|[,、:\s-]+$/g, '').replace(/^(?:[買买]了?|在|for|on|at|bought)\s*(?=.)/i, '').replace(/^收入\s+(?=.)/, '').replace(/了$/, '').trim();
+  if (!hit) return null; const ja = isJa(s); const amt = Math.round(100 * parseFloat(hit[1].replace(/,/g, '') + (hit[2] || '')) * ({ 萬: 1e4, 万: 1e4, 千: 1e3, k: 1e3 }[hit[3]?.toLowerCase()] || 1)) / 100; if (!(amt > 0 && amt < 1e9)) return null;
+  const tidy = x => x.replace(PAID, ' ').replace(/\s+/g, ' ').trim().replace(/^[,、:\s-]+|[,、:\s-]+$/g, '').replace(/^(?:[買买]了?|在|for|on|at|bought)\s*(?=.)/i, '').replace(/^收入\s+(?=.)/, '').replace(/了$/, '').trim().replace(/^.*$/, x => ja ? x.replace(/ (?=[\u3040-\u30ff\u4e00-\u9fff])/g, '').replace(/^[のにで](?=[\u4e00-\u9fff\u30a0-\u30ff])/, '').replace(/(?<=.)[をにでは]$/, '') : x);
   let name = tidy(s); const q = d === today && name ? quick(name, today) : null;
   if (q && (q.d !== today || q.s || q.rep)) {
     if (!loose && (q.rep || (q.s && !paid && !book))) return null;
