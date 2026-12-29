@@ -9,7 +9,8 @@ import * as motion from './motion.js';
 import { t, lang, LANGS, NAME, setLang, today, hm, nice, ago, wd } from './i18n.js';
 import { tasksOn, isDone, weekStart, progress, newTask, toggle, newId, apply, OPS, str, newSpend, addInvoices, spent, blocks, withBlock, moveBlock, uses, doses, thirsty, runFixed, startFix, TOOLS } from './rules.js';
 import { V, I, ui, esc, page, navHtml, taskForm, projForm, restoreForm, askForm, menuForm, mine, PICK, alerts, bkGuide, talks, extra } from './views.js';
-import { spendForm, walletForm, carrierCard, invoiceForm, bookForm, book, inBook, clock, nextArt } from './pages.js';
+import { spendForm, walletForm, carrierCard, invoiceForm, bookForm, book, inBook, clock, nextArt, running, openTasks } from './pages.js';
+import * as focus from './focus.js';
 import { FORM, arrange, syncGuide, toolPicks, water } from './tools.js';
 import * as ai from './ai.js';
 import * as voice from './voice.js';
@@ -159,7 +160,8 @@ const A = {
   tplGo: e => { const L = get(e.id).L || []; act(t('addedN', { n: L.length }), () => L.forEach(x => { const q = quick(x, today(), ws()); newTask({ t: q?.s && q.d === today() && !q.rep ? q.t : x, d: e.d, s: q?.s && q.d === today() && !q.rep ? q.s : null, e: q?.s && q.d === today() && !q.rep ? q.e : null }); })); },
   arrange: () => show(arrange()), block: e => setBlocks(withBlock(blocks(), e.m, !blocks().includes(e.m)), e.m), up: e => setBlocks(moveBlock(blocks(), e.m, -1), e.m, 'up'), down: e => setBlocks(moveBlock(blocks(), e.m, 1), e.m, 'down'), blockReset: () => setBlocks(null),
   sedit: e => show(spendForm(e.id)), snew: () => show(spendForm()), menu: () => show(menuForm(mine())), wallet: e => show(walletForm(e.focus)), carrier: () => show(okCode(get('wallet').code) ? carrierCard() : walletForm(1)), invform: () => show(invoiceForm()), dl: e => { LS.set('dl', +e.m); show(invoiceForm()); if (+e.m) { LS.set('dlSeen', []); fetchInvoices(true); } },
-  flen: e => { LS.set('focusLen', +e.m); render(true, true); }, fstart: () => { const task = $('#ftask').value; LS.set('focus', { at: Date.now(), len: LS.get('focusLen', 25), task, art: nextArt() }); render(true); motion.enter(main); beat(); }, fstop: () => { LS.set('focus', null); render(true); toast(t('focusStopped')); },
+  flen: e => { LS.set('focusLen', +e.m); render(true, true); }, fmode: e => { LS.set('focusUp', +e.m); render(true, true); }, ftint: e => { LS.set('focusTint', e.m); render(true, true); }, fpick: e => { ui.ft = ui.ft === get(e.id).t ? '' : get(e.id).t; render(true, true); },
+  fpause: () => { LS.set('focus', focus.pause(running())); render(true); }, fresume: () => { LS.set('focus', focus.resume(running())); render(true); }, fstop: () => endFocus(running()),
   obook: (e, b) => motion.cover(main, b.querySelector('.cov'), () => { ui.note = e.m; ui.q = ''; render(true); main.scrollTop = 0; motion.enter(main); }), shelf: () => { ui.note = null; ui.q = ''; render(true); motion.enter(main); }, nbook: () => show(bookForm()), ebook: e => show(bookForm(e.id)), kbook: e => show(askForm(t('delBook'), t('delBookAsk', { t: esc(get(e.id).t), n: inBook(e.id).length }), 'kbookYes', t('remove'))), kbookYes: () => { const id = ui.note; dlg.close(); ui.note = null; act(t('deleted'), () => { inBook(id).forEach(x => patch(x.id, { k: 'memo', b: null })); del(id); }); },
   who: e => { ui.who = e.m; render(true, true); }, use: e => { ui.who = e.m; chat(t('doThis')); }, later: e => act(t('moved'), () => patch(e.id, { d: addDays(e.d, 1) })), edit: e => show(taskForm(e.id)), new: e => { show(taskForm(null, e.d, e.s)); $('#e-t').focus(); }, close: () => dlg.close(), proj: e => show(projForm(e.id)),
   kill: e => { if (dlg.open) dlg.close(); act(t('deleted'), () => del(e.id)); }, pull: () => act(t('pulled'), () => all('task').filter(x => x.d && !x.rep && !x.done && x.d < today()).forEach(x => patch(x.id, { d: today() }))),
@@ -185,6 +187,10 @@ const F = {
 const val = s => $(s)?.value || null;
 const keepTool = (f, k, q) => { const id = f.dataset.id; dlg.close(); act(id ? t('saved') : null, () => id ? patch(id, q) : put(newId(k), { k, ...q, at: Date.now() })); };
 const forms = {
+  focus: () => {
+    const x = $('#ft').value.trim(), up = LS.get('focusUp', 0), len = up ? 0 : Math.max(1, Math.min(600, Math.round(+$('#fmin').value) || 25)), now = Date.now(); if (len) LS.set('focusLen', len);
+    if (x && $('#fadd').checked && !openTasks().some(v => v.t === x)) act(null, () => newTask({ t: x, d: today() })); LS.set('focus', { at: now, on: now, gone: 0, len, t: x, tint: LS.get('focusTint', 'plain'), art: nextArt() }); ui.ft = ''; ui.fadd = false; document.activeElement?.blur(); render(true); main.scrollTop = 0; motion.enter(main);
+  },
   cdf: f => { const x = val('#k-t')?.trim(), d = val('#k-d'); if (x && d) keepTool(f, 'cd', { t: x, d, y: $('#k-y').checked ? 1 : 0 }); },
   medf: f => { const x = val('#k-t')?.trim(), s = [...new Set([...f.querySelectorAll('[name=k-s]')].map(e => e.value).filter(Boolean))].sort(); if (!x) return; if (!s.length) return toast(t('err_fill')); keepTool(f, 'med', { t: x, s }); },
   tplf: f => { const x = val('#k-t')?.trim(), L = $('#k-l').value.split('\n').map(v => v.trim().slice(0, 200)).filter(Boolean).slice(0, 40); if (!x) return; if (!L.length) return toast(t('err_fill')); keepTool(f, 'tpl', { t: x, L }); },
@@ -224,13 +230,22 @@ motion.sheet(dlg);
 document.addEventListener('keydown', ev => { const n = { ArrowLeft: -1, ArrowRight: 1 }[ev.key]; if (!n || ev.altKey || ev.ctrlKey || ev.metaKey || dlg.open || /INPUT|TEXTAREA|SELECT/.test(ev.target.tagName) || !['today', 'calendar', 'money'].includes(page())) return; ev.preventDefault(); leaf(near(ui.d, n)); });
 
 /* ---------- 專注計時 ---------- */
-let ft; // 時間用開始的時刻算,所以關掉再打開也會接著走
+let ft, lock; // 時間用開始的時刻算,所以關掉再打開也會接著走
+function endFocus(f) { LS.set('focus', null); let m = 0; group(() => m = focus.record(f)); if (f.len && focus.isOver(f)) { navigator.vibrate?.([60, 80, 60]); notify(t('focusDone', { n: m })); } else toast(m ? t('focusDone', { n: m }) : t('focusShort')); render(true); motion.enter(main); }
+/** 專注時讓手機螢幕不要自己關掉。不支援的瀏覽器就照平常。 */
+async function awake(on) { try { if (!on) { const x = lock; lock = null; await x?.release(); } else if (!lock && !document.hidden) { lock = await navigator.wakeLock?.request('screen'); lock?.addEventListener('release', () => lock = null); } } catch { lock = null; } }
 function beat() {
-  clearTimeout(ft); const f = LS.get('focus', null); if (!f) return; const left = f.at + f.len * 6e4 - Date.now();
-  if (left <= 0) { LS.set('focus', null); const d = iso(new Date(f.at)), D = get('day-' + d); group(() => upsert('day-' + d, { k: 'day', d, foc: (D.foc || 0) + f.len, art: [...(D.art || []), f.art].slice(-24) })); navigator.vibrate?.([60, 80, 60]); notify(t('focusDone', { n: f.len })); return render(true); }
-  if (page() === 'focus') { const c = $('#fclock'); if (c) c.textContent = clock(Math.ceil(left / 1000)); const p = strokes(f.art, 1 - left / (f.len * 6e4)); document.querySelectorAll('#fart .dl').forEach((e, i) => { e.style.strokeDasharray = p[i] ? `${p[i]} 2` : '0 2'; e.style.opacity = p[i] ? 1 : 0; }); }
-  ft = setTimeout(beat, Math.min(left + 50, page() === 'focus' ? 1000 : 15000));
+  clearTimeout(ft); const f = running(), here = page() === 'focus'; awake(!!f?.on && here); if (!f) return; if (focus.isOver(f)) return endFocus(f);
+  const now = Date.now(), text = clock(focus.shown(f, now)), mini = $('#fmini'); if (mini) mini.textContent = text;
+  if (here) {
+    const c = $('#fclock'); if (c) { c.textContent = text; $('#fnow').textContent = hm(); $('#finfo').textContent = !f.on ? t('paused') : f.len ? t('focusEnd', { a: hm(new Date(f.at)), b: hm(new Date(now + focus.limit(f) - focus.elapsed(f, now))) }) : t('focusFrom', { a: hm(new Date(f.at)) }); }
+    const p = strokes(f.art, focus.progress(f, now)); document.querySelectorAll('#fart .part .dl').forEach((e, i) => { e.style.strokeDasharray = p[i] ? `${p[i]} 2` : '0 2'; e.style.opacity = p[i] ? 1 : 0; });
+  }
+  if (f.on || here) ft = setTimeout(beat, Math.min(focus.limit(f) - focus.elapsed(f) + 50, here || mini ? 1000 : 15000));
 }
+main.addEventListener('input', e => { if (e.target.id === 'ft') ui.ft = e.target.value; if (e.target.id === 'fadd') ui.fadd = e.target.checked; });
+main.addEventListener('change', e => { if (e.target.id !== 'fmin') return; LS.set('focusLen', Math.max(1, Math.min(600, Math.round(+e.target.value) || 25))); render(true, true); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) beat(); });
 
 /* ---------- 發票 ---------- */
 const took = r => { const n = r.n + r.merged; toast(n ? t('invDone', { n: r.n, m: r.merged, s: r.skip }) : t(r.skip ? 'invSame' : 'invNone'), n ? 'undo' : ''); };

@@ -14,8 +14,8 @@ I wanted a planner I could speak to, on both my phone and laptop, with to-dos, p
 - **Day, week, month, year**: timeline, deadlines, repeats, habits. Swipe or use the arrow keys to turn the page.
 - **Choose your pages**: pick them on first open, change them with “+” in the sidebar. The list resizes to fit.
 - **Money**: manual entry, automatic categories, monthly budget, and Taiwan e-invoice barcode and CSV import.
-- **Focus timer**: a drawing is finished when time is up.
-- **Notebooks**: make your own, with 18 hand-drawn covers and 5 colors.
+- **Focus mode**: write what you’ll work on or pick a to-do, choose a color, then count down or count up. The full-screen timer shows the task, time, and start and end times, and can be paused.
+- **Notebooks**: make your own, with 18 hand-drawn covers and 6 colors.
 - **Daily log**: mood, three questions, to-dos done, focus time, spending.
 - **Several AIs**: connect more than one, ask them all, and pick an answer.
 - **Looks**: white, gray, black, lilac, or any color code.
@@ -24,6 +24,15 @@ I wanted a planner I could speak to, on both my phone and laptop, with to-dos, p
 - **Arrange Today**: turn sections on or off and change their order.
 - **Optional tools** (all off by default): countdowns, water, medicine reminders, shopping list, task sets, and fixed monthly costs that are recorded automatically. Turn them on in the first menu or in Settings → Arrange Today. Reminders need Plainday to be open.
 - **Notifications**: turn them on or off in Settings.
+
+## What’s new
+
+- **0.8.0**: New focus mode: your own task name, 6 colors, countdown or count up, pause, and a list of today’s sessions.
+- **0.7.0**: Six optional tools, Arrange Today, and a step-by-step GitHub sync guide in Settings.
+- **0.6.0**: Voice button can be turned off.
+- **0.5.0**: Backup guide, lists of what is and isn’t backed up, backup reminders.
+- **0.4.0**: Automatic backup to a folder in Chrome and Edge on computers.
+- **0.3.0**: Japanese, lilac, custom color codes, notification switch.
 
 ![Turning a page](docs/page-turn.jpg)
 
@@ -75,9 +84,25 @@ Your plan is stored in the browser. Clearing browser data deletes it.
 | Android, other desktop browsers | Settings → Backup → Back up now. The file is saved in Downloads |
 | Automatic backup on a phone | Connect GitHub under Settings → Sync |
 
-- **Backed up**: tasks, events, habits, projects, goals, SWOT, journal, mood, notes, spending, budget, invoice barcode, AI chats.
+- **Backed up**: tasks, events, habits, projects, goals, SWOT, journal, mood, notes, spending, budget, invoice barcode, AI chats, countdowns, water, medicine, shopping list, task sets, fixed costs, focus records.
 - **Not backed up**: photos, AI settings and keys, GitHub token, sync password, and look, language and notification settings.
 - Backup files are not encrypted.
+
+## Sync with GitHub
+
+Do this once on each device. GitHub tokens and gists are free.
+
+1. In Plainday, open Settings → Sync, click “Create a token (gist only)” and sign in to GitHub.
+2. Choose an expiration, click **Generate token** at the bottom, then copy the token. It is shown only once.
+3. Back in Plainday, paste the token, set an encryption password of at least 8 characters, and click “Connect”.
+4. On your other devices, enter the same token and the same password.
+
+- Your plan is stored in a secret gist in your own account, encrypted before upload. It never goes into this public project.
+- Without the password, the copy on GitHub can’t be opened.
+- Don’t share the token. Anyone who has it can change or delete your gists.
+- When the token expires, syncing stops. Choose “Stop syncing”, create a new token and connect with the same password.
+- Photos and AI keys are not synced.
+- A folder backup is then optional. Deletions sync too, so keep one on a computer for important plans.
 
 ## Where data goes
 

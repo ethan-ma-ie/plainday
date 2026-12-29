@@ -22,7 +22,7 @@ export const ART = {
   heart: ['M50 84C30 70 14 54 16 36C18 20 40 16 50 34C60 15 82 20 84 36C86 54 69 71 50 84Z', 'M40 45V49', 'M60 45V49', 'M42 57C46 63 54 63 58 57'],
 };
 export const NAMES = Object.keys(ART);
-export const TINTS = ['plain', 'butter', 'pink', 'mint', 'sky'];
+export const TINTS = ['plain', 'butter', 'pink', 'mint', 'sky', 'lilac'];
 const FACE = 'M50 12C73 11 89 28 88 51C88 73 71 89 49 88C27 88 11 72 12 49C12 28 29 12 50 12Z', EYES = ['M36 42V49', 'M64 42V49'];
 const MOOD = [null, [...EYES, 'M35 69C41 59 58 58 65 68', 'M31 56C29 61 33 64 34 60C34 58 32 57 31 56Z'], [...EYES, 'M37 66C44 61 55 61 62 66'], [...EYES, 'M37 64C46 65 55 64 63 63'], [...EYES, 'M35 60C42 69 57 70 65 59'], ['M31 46C34 40 40 40 42 46', 'M58 46C60 40 66 40 69 46', 'M32 58C37 76 62 77 68 57C56 61 44 61 32 58Z']];
 const svg = (lines, cls, tint) => `<svg class="dd ${cls}" ${tint ? `data-tint="${tint}"` : ''} viewBox="0 0 100 100" aria-hidden="true"><path class="df" d="${lines[0]}"/>${lines.map((d, i) => `<path class="dl" pathLength="1" style="--i:${i}" d="${d}"/>`).join('')}</svg>`;

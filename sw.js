@@ -1,6 +1,6 @@
 // 離線可用。整包檔案一起換版,不會新舊混在一起;改了任何檔案,發佈前要把 V 和 package.json 的版本一起加上去。
-const V = '0.7.0', CACHE = 'plainday-' + V;
-const FILES = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'js/look.js', 'js/app.js', 'js/autosave.js', 'js/views.js', 'js/rules.js', 'js/store.js', 'js/merge.js', 'js/sync.js', 'js/tools.js', 'js/ai.js', 'js/voice.js', 'js/calendar.js', 'js/parse.js', 'js/money.js', 'js/cash.js', 'js/pages.js', 'js/doodles.js', 'js/motion.js', 'js/i18n.js', 'lang/en.js', 'lang/zh-TW.js', 'lang/zh-CN.js', 'lang/ja.js', 'icons/icon.svg', 'icons/180.png', 'icons/192.png', 'icons/512.png', 'icons/maskable.png'];
+const V = '0.8.0', CACHE = 'plainday-' + V;
+const FILES = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'js/look.js', 'js/app.js', 'js/autosave.js', 'js/views.js', 'js/rules.js', 'js/store.js', 'js/merge.js', 'js/sync.js', 'js/tools.js', 'js/focus.js', 'js/ai.js', 'js/voice.js', 'js/calendar.js', 'js/parse.js', 'js/money.js', 'js/cash.js', 'js/pages.js', 'js/doodles.js', 'js/motion.js', 'js/i18n.js', 'lang/en.js', 'lang/zh-TW.js', 'lang/zh-CN.js', 'lang/ja.js', 'icons/icon.svg', 'icons/180.png', 'icons/192.png', 'icons/512.png', 'icons/maskable.png'];
 const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname); // 在自己電腦上先拿新的,方便改程式
 addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))));
 addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('plainday-') && x !== CACHE).map(x => caches.delete(x)))).then(() => clients.claim())));

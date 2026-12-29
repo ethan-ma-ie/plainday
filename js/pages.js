@@ -1,8 +1,9 @@
 // 記帳、專注、筆記本三頁,還有它們的小視窗。寫法和 views.js 一樣。
 import { LS, all, get } from './store.js';
-import { addDays } from './parse.js';
-import { t, lang, fmt, today, nice, wd, ago } from './i18n.js';
-import { NOTES, spent, weekStart } from './rules.js';
+import { addDays, pad } from './parse.js';
+import { t, lang, fmt, today, hm, nice, wd, ago } from './i18n.js';
+import { NOTES, spent, weekStart, tasksOn, isDone } from './rules.js';
+import * as focus from './focus.js';
 import { CATS, code39, okCode } from './money.js';
 import { NAMES, TINTS, doodle } from './doodles.js';
 import { CURS, cur, cash } from './cash.js';
@@ -34,13 +35,25 @@ export const carrierCard = () => { const c = get('wallet').code; return `<div cl
 export const invoiceForm = () => `<div class="f"><h2>${t('importInv')}</h2><ol><li><a href="https://www.einvoice.nat.gov.tw/" target="_blank" rel="noopener">${t('inv1')}</a></li><li>${t('inv2')}</li><li>${t('inv3')}</li></ol><p class="mute">${t('invTip')}</p>${ui.hello?.mine ? `<div class="opt"><span>${t('autoInv')}</span>${seg('dl', [[1, t('on')], [0, t('off')]], LS.get('dl', 0))}</div><p class="mute">${t('autoInvTip')}</p>` : ''}<div class="row sp">${btn('close', t('cancel'))}<label class="btn ink">${t('pickFile')}<input type="file" id="if" accept=".csv,.txt,text/csv,text/plain" multiple hidden></label></div></div>`;
 
 /* ---------- 專注 ---------- */
-export const clock = s => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+export const clock = s => (s >= 3600 ? Math.floor(s / 3600) + ':' : '') + pad(Math.floor(s % 3600 / 60)) + ':' + pad(Math.floor(s % 60));
 export const nextArt = () => NAMES[all('day').reduce((n, x) => n + (x.art?.length || 0), 0) % NAMES.length];
+export const running = () => focus.norm(LS.get('focus', null));
+/** 可以直接點的待辦:今天的、沒排日期的、過期還沒做的。 */
+export const openTasks = () => { const d = today(); return [...tasksOn(d).filter(x => !isDone(x, d)), ...all('task').filter(x => !x.done && !x.rep && (!x.d || x.d < d))]; };
+const live = f => `<div class="fs" data-tint="${esc(f.tint)}"><div class="row sp">${btn('go', I.down + t('focusHide'), `data-d="${today()}"`)}<small id="fnow"></small></div>
+<div class="fo live"><h1>${esc(f.t || t('focusing'))}</h1><div id="fart">${doodle(f.art, 'big faint', f.tint)}${doodle(f.art, 'big part', f.tint)}</div><div class="clock" id="fclock" role="timer">${clock(focus.shown(f))}</div><p id="finfo"></p><div class="row">${btn(f.on ? 'fpause' : 'fresume', t(f.on ? 'pause' : 'resume'), '', 'wide')}${btn('fstop', t(f.len ? 'endEarly' : 'finish'), '', 'ink wide')}</div></div></div>`;
 V.focus = () => {
-  const f = LS.get('focus', null), len = LS.get('focusLen', 25), D = get('day-' + today()), a = weekStart(today()), wk = seq(7, i => addDays(a, i)), mins = d => num(get('day-' + d).foc), top = Math.max(60, ...wk.map(mins)), open = all('task').filter(x => !x.done && !x.rep && (!x.d || x.d <= today()));
-  return `<header><h1>${t('focus')}</h1><p class="mute">${t('focusTip')}</p></header><div class="fo ${f ? 'live' : ''}"><div id="fart">${doodle(f ? f.art : nextArt(), f ? 'big part' : 'big faint')}</div><div class="clock" id="fclock" role="timer">${clock(f ? Math.max(0, f.at + f.len * 6e4 - Date.now()) / 1000 : len * 60)}</div>
-${f ? `<p>${esc(f.task ? get(f.task).t || '' : t('focusing'))}</p><div class="row">${btn('fstop', t('stop'))}</div>` : `${seg('flen', [15, 25, 45, 60].map(n => [n, t('minN', { n })]), len)}<select id="ftask" aria-label="${t('focusOn')}"><option value="">${t('focusOn')}</option>${open.slice(0, 40).map(x => `<option value="${esc(x.id)}" ${ui.ft === x.id ? 'selected' : ''}>${esc(x.t)}</option>`).join('')}</select><div class="row">${btn('fstart', t('begin'), '', 'ink wide')}</div>`}</div>
-<div class="two"><section><h2>${t('drawnToday')}</h2>${D.art?.length ? `<div class="gal">${D.art.map(n => doodle(n, 'mid')).join('')}</div>` : `<p class="none">${t('noDrawn')}</p>`}</section><section><div class="row sp"><h2>${t('thisWeek')}</h2><small>${t('minN', { n: wk.reduce((n, d) => n + mins(d), 0) })}</small></div><div class="wkb">${wk.map(d => `<div title="${t('minN', { n: mins(d) })}"><i style="height:${100 * mins(d) / top}%"></i><span>${wd(d)}</span></div>`).join('')}</div></section></div>`;
+  const f = running(); if (f) return live(f);
+  const up = LS.get('focusUp', 0), len = LS.get('focusLen', 25), tint = LS.get('focusTint', 'plain'), D = get('day-' + today()), a = weekStart(today()), wk = seq(7, i => addDays(a, i)), mins = d => num(get('day-' + d).foc), top = Math.max(60, ...wk.map(mins)), open = openTasks(), L = focus.sessions(today());
+  return `<header><h1>${t('focus')}</h1></header><form class="f fset" data-form="focus" data-tint="${esc(tint)}"><div class="fpic">${doodle(nextArt(), 'mid', tint)}</div>
+<label>${t('focusOn')}<input id="ft" value="${esc(ui.ft)}" placeholder="${t('focusPh')}" maxlength="120" autocomplete="off"></label>
+${open.length ? `<div class="row fpk" role="group" aria-label="${t('tasks')}">${open.slice(0, 6).map(x => `<button type="button" class="btn" data-a="fpick" data-id="${esc(x.id)}" aria-pressed="${ui.ft === x.t}"><span>${esc(x.t)}</span></button>`).join('')}</div>` : ''}
+<label class="row chk"><input id="fadd" type="checkbox" ${ui.fadd ? 'checked' : ''}>${t('focusAdd')}</label>
+<div><small>${t('color')}</small><div class="row dots">${TINTS.map(n => `<button type="button" data-a="ftint" data-m="${n}" data-tint="${n}" aria-pressed="${n === tint}" aria-label="${t('tint_' + n)}" title="${t('tint_' + n)}"></button>`).join('')}</div></div>
+<div><small>${t('focusMode')}</small><div>${seg('fmode', [[0, t('modeDown')], [1, t('modeUp')]], up)}</div><p class="mute" style="margin-top:6px">${t(up ? 'modeUpTip' : 'modeDownTip')}</p></div>
+${up ? '' : `<div class="row">${[15, 25, 45, 60].map(n => btn('flen', t('minN', { n }), `data-m="${n}" aria-pressed="${n === len}"`)).join('')}<label class="fmin"><input id="fmin" type="number" inputmode="numeric" min="1" max="600" value="${len}" aria-label="${t('focusMin')}"><span>${t('minUnit')}</span></label></div>`}
+<div><button class="btn ink wide">${t('begin')}</button></div></form>
+<div class="two"><section><h2>${t('focusToday')}</h2>${L.map(x => `<div class="t"><i class="dot" data-tint="${esc(x.c)}"></i><span class="tx"><span>${esc(x.t || t('focus'))}</span><small>${hm(new Date(x.at))}</small></span><b class="amt">${t('minN', { n: num(x.m) })}</b></div>`).join('') || `<p class="none">${t('noFocus')}</p>`}${D.art?.length ? `<div class="gal" style="margin-top:16px">${D.art.map(n => doodle(n, 'mid')).join('')}</div>` : ''}</section><section><div class="row sp"><h2>${t('thisWeek')}</h2><small>${t('minN', { n: wk.reduce((n, d) => n + mins(d), 0) })}</small></div><div class="wkb">${wk.map(d => `<div title="${t('minN', { n: mins(d) })}"><i style="height:${100 * mins(d) / top}%"></i><span>${wd(d)}</span></div>`).join('')}</div></section></div>`;
 };
 
 /* ---------- 筆記本 ---------- */

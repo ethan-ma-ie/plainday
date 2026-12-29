@@ -85,7 +85,7 @@ V.today = () => {
 ${pics() ? doodle(NAMES[(doy * 7 + y) % NAMES.length], 'mid dayart') : ''}<div class="row">${ico('day', 'l', t('prevDay'), 'data-n="-1"')}${d === now ? '' : btn('day', t('backToday'), 'data-n="0"')}${ico('day', 'r', t('nextDay'), 'data-n="1"')}</div></div>
 <div class="yr">${seq(12, i => `<button data-a="month" data-d="${y}-${pad(i + 1)}-01" aria-label="${fmt(`${y}-${pad(i + 1)}-01`, { month: 'long' })}"><i style="--w:${i < m0 ? 100 : i > m0 ? 0 : Math.round(100 * +d.slice(8) / dim)}%"></i>${i + 1}</button>`).join('')}</div>
 ${g || q ? `<div class="say">${g ? `<p><b>${esc(g.t)}</b> <span class="mute">${num(g.pct)}%</span></p>` : ''}${q ? `<p class="mute">${esc(q.t)}</p>` : ''}</div>` : ''}
-<div class="quick">${mine().includes('focus') ? `<a class="btn" href="#focus">${I.timer}${t('focus')}</a>` : ''}${mine().includes('money') ? btn('snew', I.coin + t('newSpend')) : ''}${mine().includes('money') && cur() === 'TWD' ? btn('carrier', I.code + t('carrier')) : ''}</div>${d === now ? bkCard() : ''}</header>
+<div class="quick">${mine().includes('focus') ? `<a class="btn" href="#focus">${I.timer}${t('focus')}<span id="fmini"></span></a>` : ''}${mine().includes('money') ? btn('snew', I.coin + t('newSpend')) : ''}${mine().includes('money') && cur() === 'TWD' ? btn('carrier', I.code + t('carrier')) : ''}</div>${d === now ? bkCard() : ''}</header>
 ${layout(d)}`;
 };
 /** 今天頁的每個區塊。小工具在 tools.js 加進來。 */
