@@ -2,7 +2,7 @@
 import { S, LS, all, get } from './store.js';
 import { day, addDays, pad } from './parse.js';
 import { t, lang, LANGS, NAME, fmt, today, hm, md, wd, nice, gap, big, ago } from './i18n.js';
-import { tasksOn, isDone, doneCount, weekStart, progress, streak, deadlines, REPEAT } from './rules.js';
+import { tasksOn, isDone, doneCount, weekStart, progress, streak, deadlines, REPEAT, BASE, blocks } from './rules.js';
 import { doodle, face, NAMES } from './doodles.js';
 import { cur, dayFacts, monthDays } from './cash.js';
 import { googleUrl } from './calendar.js';
@@ -17,6 +17,7 @@ export const I = Object.fromEntries(Object.entries({
   today: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', cal: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', proj: 'M4 6h9M4 12h16M4 18h12', goal: 'M12 3v18M12 4h7l-2 4 2 4h-7', book: 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM9 9h6M9 13h4', note: 'M5 4h14v11l-5 5H5zM19 15h-5v5',
   chat: 'M4 5h16v11H10l-5 4v-4H4z', pc: 'M4 5h16v11H4zM9 20h6M12 16v4', set: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4', more: 'M5 12h.01M12 12h.01M19 12h.01', mic: 'M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM6 11a6 6 0 0 0 12 0M12 17v4', send: 'M12 19V5M6 11l6-6 6 6',
   next: 'M5 12h13M13 7l5 5-5 5', del: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13', l: 'M14 6l-6 6 6 6', r: 'M10 6l6 6-6 6', x: 'M6 6l12 12M18 6L6 18', plus: 'M12 5v14M5 12h14', check: 'M5 12l5 5 9-10', coin: 'M4 7h16v11H4zM4 11h16M8 15h3', timer: 'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16M12 9v4l3 2M9 2h6',
+  glass: 'M7 3h10M7 21h10M8 3c0 6 8 6 8 9s-8 3-8 9M16 3c0 6-8 6-8 9s8 3 8 9', drop: 'M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.500 6-11 6-11z', pill: 'M8.500 20a4.500 4.500 0 0 1-3.200-7.700l7-7a4.500 4.500 0 0 1 6.400 6.400l-7 7A4.500 4.500 0 0 1 8.500 20zM9 9l6 6', cart: 'M3 5h3l2 10h10l2-7H7M9 19h.01M17 19h.01', loop: 'M5 12a7 7 0 0 1 12-5l2 2M19 4v5h-5M19 12a7 7 0 0 1-12 5l-2-2M5 20v-5h5', grid: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM15 17l2 2 4-4', up: 'M6 14l6-6 6 6', down: 'M6 10l6 6 6-6',
   code: 'M4 6v12M7 6v12M11 6v12M14 6v12M17 6v12M20 6v12', file: 'M6 3h8l4 4v14H6zM14 3v4h4M12 11v6M9 14l3 3 3-3', scan: 'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M4 12h16',
 }).map(([k, d]) => [k, `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`]));
 
@@ -27,10 +28,12 @@ export const V = {};
 export const PICK = NAV.slice(1, -1).map(x => x[0]);
 export const mine = () => { const L = get('menu').L; return Array.isArray(L) ? PICK.filter(h => L.includes(h)) : PICK; };
 const shown = () => { const L = mine(); return NAV.filter(([h]) => h === 'today' || h === 'prefs' || L.includes(h)); };
+/** tools.js 補上的部分,這樣兩個檔案不用互相等。 */
+export const extra = { picks: () => '' };
 /** 這台裝置要不要語音按鈕。關掉時,手機下面中間改成打字用的「＋」。 */
 export const talks = () => !!LS.get('voice', 1);
 /** 挑功能的視窗。on 是先打勾的那幾個。 */
-export const menuForm = (on, first) => `<form class="f" data-form="menu"><h2>${t(first ? 'menuHello' : 'menuEdit')}</h2><p class="mute">${t('menuTip')}</p><div class="picks">${NAV.slice(1, -1).map(([h, k, i]) => `<label><input type="checkbox" name="pg" value="${h}" ${on.includes(h) ? 'checked' : ''}>${I[i]}<span><b>${t(k)}</b><small>${t('pg_' + h)}</small></span></label>`).join('')}<label><input type="checkbox" name="vo" ${talks() ? 'checked' : ''}>${I.mic}<span><b>${t('voice')}</b><small>${t('pg_voice')}</small></span></label></div><div class="row sp">${first ? '<span></span>' : btn('close', t('cancel'))}<button class="btn ink">${t(first ? 'begin' : 'save')}</button></div></form>`;
+export const menuForm = (on, first) => `<form class="f" data-form="menu"><h2>${t(first ? 'menuHello' : 'menuEdit')}</h2><p class="mute">${t('menuTip')}</p><div class="picks">${NAV.slice(1, -1).map(([h, k, i]) => `<label><input type="checkbox" name="pg" value="${h}" ${on.includes(h) ? 'checked' : ''}>${I[i]}<span><b>${t(k)}</b><small>${t('pg_' + h)}</small></span></label>`).join('')}<label><input type="checkbox" name="vo" ${talks() ? 'checked' : ''}>${I.mic}<span><b>${t('voice')}</b><small>${t('pg_voice')}</small></span></label></div>${extra.picks()}<div class="row sp">${first ? '<span></span>' : btn('close', t('cancel'))}<button class="btn ink">${t(first ? 'begin' : 'save')}</button></div></form>`;
 export const page = () => { const h = location.hash.slice(1); return Object.hasOwn(V, h) ? h : 'today'; };
 export function navHtml() {
   const v = page(), tab = (h, k, i, on) => `<a class="tab" href="#${h}" ${h === 'today' ? 'data-a="home"' : ''} ${on ? 'aria-current="page"' : ''}>${I[i]}${t(k)}</a>`;
@@ -59,7 +62,7 @@ export const bkGuide = () => {
   const pc = auto.can(), kind = pc ? 'pc' : auto.device() === 'ios' ? 'ios' : auto.device() === 'android' ? 'and' : 'web';
   return `<div class="f"><h2>${t('bkHow')}</h2><ol>${[1, 2, 3].map(i => `<li>${t('bk_' + kind + i)}</li>`).join('')}</ol><h3>${t('bkBack')}</h3><p class="mute">${t(pc ? 'bkBackPc' : 'bkBackHand')}</p>${pc ? '' : `<h3>${t('bkWant')}</h3><p class="mute">${t('bkWantL')}</p>`}${bkLists()}<div class="row sp"><div></div><div class="row">${btn('close', t('done'))}${pc ? bkPick() : btn('backup', t('bkNow'), '', 'ink')}</div></div></div>`;
 };
-const bkCard = () => { const n = auto.need(!!cfg()); return n ? `<div class="bkc"><p>${n === 'paused' ? bkAuto() : n === 'old' ? t('bkLast', { ago: ago(LS.get('bkMan', 0)) }) : t(auto.can() ? 'bkNeedPc' : 'bkNeed')}</p><div class="row">${btn('bkGuide', t('bkHow'), '', 'ink')}${btn('bkLater', t('bkLater'))}</div></div>` : ''; };
+const bkCard = () => { if (ui.syncErr && cfg()?.kind === 'gist') return `<div class="bkc"><p>${t('syStop')}${t('err_' + ui.syncErr)}</p><div class="row"><a class="btn ink" href="#prefs">${t('openPrefs')}</a>${btn('syncGuide', t('syHow'))}</div></div>`; const n = auto.need(!!cfg()); return n ? `<div class="bkc"><p>${n === 'paused' ? bkAuto() : n === 'old' ? t('bkLast', { ago: ago(LS.get('bkMan', 0)) }) : t(auto.can() ? 'bkNeedPc' : 'bkNeed')}</p><div class="row">${btn('bkGuide', t('bkHow'), '', 'ink')}${btn('bkLater', t('bkLater'))}</div></div>` : ''; };
 /** 使用者選了要不要跳通知。還沒選過時,以前允許過通知的人算開。 */
 export const alerts = () => !!LS.get('alert', globalThis.Notification?.permission === 'granted' ? 1 : 0);
 export const seg = (act, items, on) => `<div class="seg" data-k="${act}" style="--c:${items.length};--n:${Math.max(0, items.findIndex(x => x[0] === on))}"><i></i>${items.map(([k, label]) => `<button type="button" data-a="${act}" data-m="${k}" aria-pressed="${k === on}">${label}</button>`).join('')}</div>`;
@@ -76,26 +79,41 @@ function taskRow(x, d) {
 
 /* ---------- 今天 ---------- */
 V.today = () => {
-  const d = ui.d, now = today(), y = +d.slice(0, 4), m0 = +d.slice(5, 7) - 1, list = tasksOn(d), D = get('day-' + d), doy = Math.round((day(d) - new Date(y, 0, 1)) / 864e5) + 1, len = Math.round((new Date(y + 1, 0, 1) - new Date(y, 0, 1)) / 864e5), dim = new Date(y, m0 + 1, 0).getDate();
-  const late = d === now ? all('task').filter(x => x.d && !x.rep && !x.done && x.d < now).sort((a, b) => b.d.localeCompare(a.d)) : [], some = d === now ? all('task').filter(x => !x.d && !x.done) : [], due = d === now ? deadlines(d).filter(x => x.d !== d) : [];
-  const g = all('goal').find(x => x.pin), qs = all('quote'), q = qs[doy % (qs.length || 1)], fresh = !['task', 'proj', 'habit', 'goal', 'day'].some(k => all(k).length);
+  const d = ui.d, now = today(), y = +d.slice(0, 4), m0 = +d.slice(5, 7) - 1, doy = Math.round((day(d) - new Date(y, 0, 1)) / 864e5) + 1, len = Math.round((new Date(y + 1, 0, 1) - new Date(y, 0, 1)) / 864e5), dim = new Date(y, m0 + 1, 0).getDate();
+  const g = all('goal').find(x => x.pin), qs = all('quote'), q = qs[doy % (qs.length || 1)];
   return `<header><div class="head"><div class="num" aria-hidden="true">${+d.slice(8)}</div><div><h1>${t('dayHead', { m: fmt(d, { month: 'long' }), w: fmt(d, { weekday: 'long' }) })}</h1><p class="mute">${d === now ? '' : nice(d) + ' · '}${t('dayOf', { y, n: doy, left: len - doy })}</p></div>
 ${pics() ? doodle(NAMES[(doy * 7 + y) % NAMES.length], 'mid dayart') : ''}<div class="row">${ico('day', 'l', t('prevDay'), 'data-n="-1"')}${d === now ? '' : btn('day', t('backToday'), 'data-n="0"')}${ico('day', 'r', t('nextDay'), 'data-n="1"')}</div></div>
 <div class="yr">${seq(12, i => `<button data-a="month" data-d="${y}-${pad(i + 1)}-01" aria-label="${fmt(`${y}-${pad(i + 1)}-01`, { month: 'long' })}"><i style="--w:${i < m0 ? 100 : i > m0 ? 0 : Math.round(100 * +d.slice(8) / dim)}%"></i>${i + 1}</button>`).join('')}</div>
 ${g || q ? `<div class="say">${g ? `<p><b>${esc(g.t)}</b> <span class="mute">${num(g.pct)}%</span></p>` : ''}${q ? `<p class="mute">${esc(q.t)}</p>` : ''}</div>` : ''}
 <div class="quick">${mine().includes('focus') ? `<a class="btn" href="#focus">${I.timer}${t('focus')}</a>` : ''}${mine().includes('money') ? btn('snew', I.coin + t('newSpend')) : ''}${mine().includes('money') && cur() === 'TWD' ? btn('carrier', I.code + t('carrier')) : ''}</div>${d === now ? bkCard() : ''}</header>
-<div class="two"><div><section><div class="row sp"><h2>${t('tasks')}</h2><small>${list.length ? t('doneOf', { a: list.filter(x => isDone(x, d)).length, b: list.length }) : ''}</small></div>
+${layout(d)}`;
+};
+/** 今天頁的每個區塊。小工具在 tools.js 加進來。 */
+export const BLOCK = {
+  tasks: d => {
+    const now = today(), list = tasksOn(d), fresh = !['task', 'proj', 'habit', 'goal', 'day'].some(k => all(k).length);
+    const late = d === now ? all('task').filter(x => x.d && !x.rep && !x.done && x.d < now).sort((a, b) => b.d.localeCompare(a.d)) : [], some = d === now ? all('task').filter(x => !x.d && !x.done) : [], due = d === now ? deadlines(d).filter(x => x.d !== d) : [];
+    return `<section><div class="row sp"><h2>${t('tasks')}</h2><small>${list.length ? t('doneOf', { a: list.filter(x => isDone(x, d)).length, b: list.length }) : ''}</small></div>
 ${list.map(x => taskRow(x, d)).join('') || (fresh ? `<p class="none">${t('firstRun')}</p><div class="try">${['try1', 'try2', 'try3'].map(k => `<button data-a="try" data-k="${k}">${t(k)}</button>`).join('')}</div>` : none(t('noTasks'), 'sun'))}
 ${adder('task', 'nt', t('taskPh'))}</section>
 ${due.length ? `<section><h2>${t('deadlines')}</h2>${due.slice(0, 8).map(x => `<div class="t"><button class="tx" data-a="${x.k === 'proj' ? 'proj' : 'edit'}" data-id="${esc(x.id)}"><span>${esc(x.t)}</span><small class="${gap(x.due) <= 1 ? 'hot' : ''}">${dueText(x.due)}${x.k === 'proj' ? ' · ' + t('project') : ''}</small></button></div>`).join('')}</section>` : ''}
 ${late.length ? `<section><div class="row sp"><h2>${t('late')}</h2>${btn('pull', t('pullAll'))}</div>${late.slice(0, 12).map(x => taskRow(x, d)).join('')}</section>` : ''}
-${some.length ? `<section><h2>${t('someday')}</h2>${some.map(x => taskRow(x, d)).join('')}</section>` : ''}
-<section><h2>${t('habits')}</h2>${all('habit').map(h => { const n = streak(h, d); return `<div class="hb"><span>${esc(h.t)}<small class="mute"> ${n ? t('streak', { n }) : ''}</small></span><span class="d7">${seq(7, i => addDays(d, i - 6)).map(x => `<button data-a="hab" data-id="${esc(h.id)}" data-d="${x}" aria-pressed="${!!(h.days || {})[x]}" aria-label="${esc(h.t)} ${md(x)}" title="${md(x)}"></button>`).join('')}</span>${ico('kill', 'x', t('remove'), `data-id="${esc(h.id)}"`)}</div>`; }).join('')}
-${adder('habit', 'nh', t('habitPh'))}</section></div>
-<section><div class="row sp"><h2>${t('timeline')}</h2><small>${t('timelineTip')}</small></div>${timeline(d, list)}</section></div>
-<div class="two"><section><h2>${t('three')}</h2><div class="f">${['r1', 'r2', 'r3'].map(f => `<label>${t(f)}${save('day-' + d, f, D[f], '', 'input', t(f))}</label>`).join('')}</div></section>
-<section><div class="row sp"><h2>${t('daylog')}</h2><small>${dayFacts(d, doneCount(d)).map(esc).join(' · ')}</small></div>${moods(d, D.mood)}${save('day-' + d, 'diary', D.diary, t('diaryPh'))}<div style="margin-top:10px">${review('day-' + d, t('reviewDay'), D.sum)}</div></section></div>`;
+${some.length ? `<section><h2>${t('someday')}</h2>${some.map(x => taskRow(x, d)).join('')}</section>` : ''}`;
+  },
+  habits: d => `<section><h2>${t('habits')}</h2>${all('habit').map(h => { const n = streak(h, d); return `<div class="hb"><span>${esc(h.t)}<small class="mute"> ${n ? t('streak', { n }) : ''}</small></span><span class="d7">${seq(7, i => addDays(d, i - 6)).map(x => `<button data-a="hab" data-id="${esc(h.id)}" data-d="${x}" aria-pressed="${!!(h.days || {})[x]}" aria-label="${esc(h.t)} ${md(x)}" title="${md(x)}"></button>`).join('')}</span>${ico('kill', 'x', t('remove'), `data-id="${esc(h.id)}"`)}</div>`; }).join('')}
+${adder('habit', 'nh', t('habitPh'))}</section>`,
+  timeline: d => { const list = tasksOn(d); return `<section><div class="row sp"><h2>${t('timeline')}</h2><small>${t('timelineTip')}</small></div>${timeline(d, list)}</section>`; },
+  three: d => { const D = get('day-' + d); return `<section><h2>${t('three')}</h2><div class="f">${['r1', 'r2', 'r3'].map(f => `<label>${t(f)}${save('day-' + d, f, D[f], '', 'input', t(f))}</label>`).join('')}</div></section>`; },
+  daylog: d => { const D = get('day-' + d); return `<section><div class="row sp"><h2>${t('daylog')}</h2><small>${dayFacts(d, doneCount(d)).map(esc).join(' · ')}</small></div>${moods(d, D.mood)}${save('day-' + d, 'diary', D.diary, t('diaryPh'))}<div style="margin-top:10px">${review('day-' + d, t('reviewDay'), D.sum)}</div></section>`; },
 };
+/** 沒調整過就是原本的排法。調整過的,在電腦上依序放進比較短的那一欄,手機上照順序排成一欄。 */
+function layout(d) {
+  const L = blocks(), one = (id, i) => `<div class="bl" style="order:${i}">${BLOCK[id](d)}</div>`, tail = `<p class="arr">${btn('arrange', I.set + t('arrange'))}</p>`;
+  if (L.join() === BASE.join()) return `<div class="two"><div>${BLOCK.tasks(d)}${BLOCK.habits(d)}</div>${BLOCK.timeline(d)}</div><div class="two">${BLOCK.three(d)}${BLOCK.daylog(d)}</div>` + tail;
+  // 高度用固定的估計值,加減內容時區塊才不會左右跳
+  const tall = { tasks: 420, habits: 220, timeline: 700, three: 290, daylog: 330, cd: 200, water: 130, med: 200, shop: 290, tpl: 200, fix: 230 }, col = [[], []], h = [0, 0];
+  L.forEach((id, i) => { const c = h[1] < h[0] ? 1 : 0; col[c].push(one(id, i)); h[c] += tall[id]; }); return `<div class="two free">${col.map(c => `<div>${c.join('')}</div>`).join('')}</div>` + tail;
+}
 const moods = (d, on) => `<div class="moods" role="group" aria-label="${t('mood')}">${seq(5, i => `<button data-a="mood" data-d="${d}" data-n="${i + 1}" aria-pressed="${on === i + 1}" aria-label="${t('mood' + (i + 1))}">${face(i + 1)}</button>`).join('')}</div>`;
 function timeline(d, list) {
   const min = x => +x.slice(0, 2) * 60 + +x.slice(3), H = 38, ends = [], ev = list.filter(x => x.s).map(x => ({ x, a: min(x.s), b: x.e > x.s ? min(x.e) : min(x.s) + 45 })), h0 = Math.min(7, ...ev.map(e => Math.floor(e.a / 60)));
@@ -175,9 +193,10 @@ V.prefs = () => {
   return `<header><h1>${t('prefs')}</h1></header>
 <section><h2>${t('look')}</h2><div class="looks">${['white', 'gray', 'black', 'purple', 'custom', 'auto'].map(m => `<button type="button" data-a="look" data-m="${m}" aria-pressed="${m === look}"><i class="sw-${m}" ${m === 'custom' && LS.get('hue', null) ? `style="background:${esc(hexOf(LS.get('hue', '')) || '')}"` : ''}></i>${t('look_' + m)}</button>`).join('')}</div>${look === 'custom' ? `<div class="hue"><input type="color" id="hue" aria-label="${t('color')}" value="${esc(hexOf(LS.get('hue', '')) || LILAC)}"><input id="hex" aria-label="${t('colorCode')}" placeholder="#efe9fc" maxlength="7" autocomplete="off" spellcheck="false" value="${esc(hexOf(LS.get('hue', '')) || LILAC)}"></div>` : ''}<div class="opt"><span>${t('pics')}</span>${onoff('pics')}</div><div class="opt"><span>${t('motion')}</span>${onoff('motion')}</div></section>
 <section><h2>${t('language')}</h2>${seg('lang', Object.entries(LANGS).map(([k, L]) => [k, L._name]), lang)}</section>
+<section><h2>${t('arrange')}</h2><p class="mute">${t('arrangeTip')}</p><div class="row" style="margin-top:8px">${btn('arrange', t('arrange'))}</div></section>
 <section><h2>${t('weekFrom')}</h2>${seg('ws', [[1, t('monday')], [0, t('sunday')]], ws)}</section>
-<section><h2>${t('sync')}</h2>${c ? `<p>${t(c.kind === 'hub' ? 'syncHub' : 'syncGist')}</p><p class="mute">${esc(ui.state)}</p><div class="row" style="margin-top:8px">${btn('syncNow', t('syncNow'))}${btn('syncOff', t('syncOff'))}</div>${c.kind === 'hub' ? phone : ''}` : `<p class="mute">${t('syncNone')}</p>${phone}
-<form class="set" data-form="gist" autocomplete="off"><p>${t('gistHow')} <a href="https://github.com/settings/tokens/new?scopes=gist&description=${NAME}" target="_blank" rel="noopener">${t('gistToken')}</a></p><label>${t('token')}<input id="g-t" type="password" autocomplete="off" spellcheck="false"></label><label>${t('pass')}<input id="g-p" type="password" autocomplete="new-password" minlength="8"></label><p class="mute">${t('passWarn')}</p><div><button class="btn ink" ${ui.busy.gist ? 'disabled' : ''}>${ui.busy.gist ? t('working') : t('connect')}</button></div></form>`}</section>
+<section><h2>${t('sync')}</h2>${c ? `<p>${t(c.kind === 'hub' ? 'syncHub' : 'syncGist')}</p><p class="mute">${esc(ui.state)}</p><div class="row" style="margin-top:8px">${btn('syncNow', t('syncNow'))}${btn('syncOff', t('syncOff'))}${c.kind === 'gist' ? btn('syncGuide', t('syHow')) : ''}</div>${c.kind === 'gist' ? `<p class="mute" style="margin-top:10px">${t('syBkL')}</p>` : ''}${c.kind === 'hub' ? phone : ''}` : `<p class="mute">${t('syncNone')}</p>${phone}
+<form class="set" data-form="gist" autocomplete="off"><p>${t('gistHow')}</p><p class="mute">${t('syWhereL')}</p><div class="row">${btn('syncGuide', t('syHow'))}<a class="btn" href="https://github.com/settings/tokens/new?scopes=gist&description=${NAME}" target="_blank" rel="noopener">${t('gistToken')}</a></div><label>${t('token')}<input id="g-t" type="password" autocomplete="off" spellcheck="false"></label><label>${t('pass')}<input id="g-p" type="password" autocomplete="new-password" minlength="8"></label><p class="mute">${t('passWarn')}</p><div><button class="btn ink" ${ui.busy.gist ? 'disabled' : ''}>${ui.busy.gist ? t('working') : t('connect')}</button></div></form>`}</section>
 <section><h2>AI</h2><p class="mute">${t('aiTip')}</p>${A.length ? `<div class="ais">${A.map((x, i) => `<div class="li" data-id="${esc(x.id)}"><span><b>${esc((ai.PRESET[x.kind] || {}).name || x.kind)}</b><br><small>${esc(x.model)}${i ? '' : ' · ' + t('mainAi')}</small></span><span class="row">${i ? btn('aiMain', t('setMain')) : ''}${btn('aiEdit', t('change'))}${ico('aiOff', 'del', t('remove'))}</span></div>`).join('')}</div>` : ''}${a ? '' : `<div class="row" style="margin-top:12px">${btn('aiAdd', t('addAi'), '', 'ink')}</div>`}${!a ? '</section>' : `<form class="set" data-form="aiconf" autocomplete="off"><label>${t('service')}<select id="a-k">${Object.entries(ai.PRESET).map(([k, v]) => `<option value="${k}" ${a.kind === k ? 'selected' : ''}>${k === 'custom' ? t('customApi') : v.name}</option>`).join('')}</select></label>
 ${P.local || a.kind === 'custom' ? `<label>${t('address')}<input id="a-b" type="url" value="${esc(a.base ?? P.base)}" placeholder="https://…/v1"></label>` : ''}${P.local ? `<p class="mute">${t('ollamaTip')} <code>OLLAMA_ORIGINS=${esc(location.origin)}</code></p>` : `<label>${t('key')}<input id="a-key" type="password" value="${esc(a.key || '')}" autocomplete="off" spellcheck="false"></label>${P.keys ? `<p class="mute"><a href="${P.keys}" target="_blank" rel="noopener">${t('getKey')}</a></p>` : ''}`}
 <label>${t('model')}<input id="a-m" list="a-l" value="${esc(a.model ?? P.model ?? '')}" autocomplete="off" spellcheck="false"><datalist id="a-l">${(ui.models || []).map(m => `<option value="${esc(m)}">`).join('')}</datalist></label><div class="row"><button class="btn ink">${t('save')}</button>${btn('models', ui.busy.models ? t('working') : t('listModels'), ui.busy.models ? 'disabled' : '')}${A.length ? btn('aiAdd', t('cancel'), 'data-m="off"') : ''}</div></form></section>`}

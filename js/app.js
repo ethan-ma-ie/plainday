@@ -7,9 +7,10 @@ import { TINTS, ART, strokes } from './doodles.js';
 import { cash, CURS } from './cash.js';
 import * as motion from './motion.js';
 import { t, lang, LANGS, NAME, setLang, today, hm, nice, ago, wd } from './i18n.js';
-import { tasksOn, isDone, weekStart, progress, newTask, toggle, newId, apply, OPS, str, newSpend, addInvoices, spent } from './rules.js';
-import { V, I, ui, esc, page, navHtml, taskForm, projForm, restoreForm, askForm, menuForm, mine, PICK, alerts, bkGuide, talks } from './views.js';
+import { tasksOn, isDone, weekStart, progress, newTask, toggle, newId, apply, OPS, str, newSpend, addInvoices, spent, blocks, withBlock, moveBlock, uses, doses, thirsty, runFixed, startFix, TOOLS } from './rules.js';
+import { V, I, ui, esc, page, navHtml, taskForm, projForm, restoreForm, askForm, menuForm, mine, PICK, alerts, bkGuide, talks, extra } from './views.js';
 import { spendForm, walletForm, carrierCard, invoiceForm, bookForm, book, inBook, clock, nextArt } from './pages.js';
+import { FORM, arrange, syncGuide, toolPicks, water } from './tools.js';
 import * as ai from './ai.js';
 import * as voice from './voice.js';
 import * as sync from './sync.js';
@@ -100,7 +101,9 @@ function mic() {
 /* ---------- 同步 ---------- */
 let later, lastErr = '';
 const state = () => { const at = LS.get('syncAt', 0); ui.state = !sync.cfg() ? t('st_local') : lastErr || (at ? t('st_ok', { ago: ago(at) }) : t('st_busy')); const e = $('#sync'); if (e) e.textContent = ui.state; };
-async function pull(loud) { if (!sync.cfg()) return state(); clearTimeout(later); try { await sync.sync(); lastErr = ''; if (loud) toast(t('st_ok', { ago: t('justNow') })); } catch (e) { lastErr = e.message === 'offline' ? t('st_offline') : why(e); if (loud) toast(lastErr); } state(); }
+/** 要使用者處理的同步問題會顯示在今天頁。 */
+const bad = k => { if ((ui.syncErr || '') === (k || '')) return; ui.syncErr = k; if (page() === 'today') render(); };
+async function pull(loud) { if (!sync.cfg()) return state(); clearTimeout(later); try { await sync.sync(); lastErr = ''; bad(''); if (loud) toast(t('st_ok', { ago: t('justNow') })); } catch (e) { bad(['token', 'gone', 'pass'].includes(e.message) ? e.message : ui.syncErr); lastErr = e.message === 'offline' ? t('st_offline') : why(e); if (loud) toast(lastErr); } state(); }
 store.onChange(w => { if (w === 'full') return toast(t('err_full')); if (w === 'edit') { clearTimeout(later); later = setTimeout(pull, sync.cfg()?.kind === 'hub' ? 1200 : 5000); } else render(); });
 
 /* ---------- 電腦狀態 ---------- */
@@ -122,7 +125,15 @@ async function hello() {
 const told = new Set(); let last = today();
 async function notify(s) { toast(s); if (!alerts() || !('Notification' in window) || Notification.permission !== 'granted') return; const reg = await navigator.serviceWorker?.getRegistration().catch(() => null); try { reg ? reg.showNotification(NAME, { body: s, icon: 'icons/192.png' }) : new Notification(NAME, { body: s }); } catch {} }
 // 分頁在背景時瀏覽器可能一分鐘才叫一次,所以上一分鐘的也算
-setInterval(() => { const n = hm(), d = today(), late = hm(new Date(Date.now() - 6e4)); for (const x of tasksOn(d)) if ((x.s === n || x.s === late) && !isDone(x, d) && !told.has(x.id + d)) { told.add(x.id + d); if (alerts()) notify(`${x.s} ${x.t}`); } if (last !== d) { if (ui.d === last) ui.d = d; last = d; render(); } state(); }, 2e4);
+setInterval(() => { const n = hm(), d = today(), late = hm(new Date(Date.now() - 6e4)); for (const x of tasksOn(d)) if ((x.s === n || x.s === late) && !isDone(x, d) && !told.has(x.id + d)) { told.add(x.id + d); if (alerts()) notify(`${x.s} ${x.t}`); } nudge(n, late, d); if (last !== d) { if (ui.d === last) ui.d = d; last = d; fixed(); render(); } state(); }, 2e4);
+
+/** 小工具的提醒:吃藥照時間,喝水照間隔。 */
+function nudge(n, late, d) {
+  if (!alerts()) return;
+  if (uses('med')) for (const x of doses(d)) if (!x.on && (x.s === n || x.s === late) && !told.has(x.id + d + x.s)) { told.add(x.id + d + x.s); notify(`${x.s} ${x.t}`); }
+  if (uses('water')) { const w = water(); if (thirsty(+get('day-' + d).wat || 0, w.goal, w.every, LS.get('watAt', 0))) { LS.set('watAt', Date.now()); notify(t('watTime')); } }
+}
+const fixed = () => { let n = 0; group(() => n = runFixed(today())); if (n) { toast(t('fixMade', { n }), 'undo'); render(); } };
 
 /* ---------- 照片(只留在這台) ---------- */
 const photos = async () => { for (const id of await store.blob.keys()) if (!ui.imgs.some(x => x.id === id)) { const b = await store.blob.get(id); if (b) ui.imgs.push({ id, url: URL.createObjectURL(b) }); } if (page() === 'goals') render(); };
@@ -130,12 +141,23 @@ async function addPhotos(files) { for (const f of files) { const b = await creat
 
 /* ---------- 按鈕 ---------- */
 const aiForm = () => { const k = $('#a-k').value, P = ai.PRESET[k]; return { id: ui.ai?.id || newId('ai'), kind: k, base: ($('#a-b')?.value.trim() || P.base || ''), key: $('#a-key')?.value.trim() || '', model: $('#a-m').value.trim() }; };
+/** 開關或移動今天頁的區塊。固定支出重新打開時,不補關掉那段時間的帳。 */
+function setBlocks(L, id, dir) {
+  const had = uses('fix'), y = dlg.scrollTop; group(() => { upsert('menu', { k: 'menu', B: L }); if (!had && uses('fix')) all('fix').forEach(x => patch(x.id, { m: startFix(x.day, today()) })); });
+  render(true, true); show(arrange()); dlg.scrollTop = y; if (id) (dlg.querySelector(`[data-a="${dir || 'block'}"][data-m="${id}"]:not(:disabled)`) || dlg.querySelector(`[data-a="block"][data-m="${id}"]`))?.focus({ preventScroll: true });
+}
 const A = {
   undo: () => { toast(t(back() ? 'undone' : 'noUndo')); render(true); }, mic, voice: e => { setVoice(+e.m); render(true, true); }, write: () => { if (cbar.classList.toggle('open')) cmd.focus(); }, reload: () => { ui.sw?.waiting ? ui.sw.waiting.postMessage('go') : location.reload(); },
   day: e => leaf(+e.n ? near(ui.d, +e.n, 'day') : today()), home: () => { if (page() === 'today') leaf(today()); else ui.d = today(); }, go: (e, b) => page() === 'calendar' ? motion.zoom(main, b.closest('.wk>div') || b, () => { ui.d = e.d; location.hash = 'today'; quietNav = true; render(true); main.scrollTop = 0; }) : go('today', e.d), month: (e, b) => { const f = () => { ui.mode = 'month'; go('calendar', e.d); }; page() === 'calendar' ? motion.zoom(main, b.parentElement, f) : f(); }, mode: e => { ui.mode = e.m; render(true, true); motion.enter(main); }, try: e => run(t(e.k)),
   step: e => leaf(near(ui.d, +e.n)),
   tick: e => { const done = !isDone(get(e.id), e.d); act(null, () => toggle(e.id, e.d)); if (done) { navigator.vibrate?.(8); const L = tasksOn(today()); if (L.length > 1 && L.every(x => isDone(x, today()))) toast(t('allDone')); } },
   mood: e => act(null, () => upsert('day-' + e.d, { k: 'day', d: e.d, mood: get('day-' + e.d).mood === +e.n ? 0 : +e.n })),
+  cdf: e => show(FORM.cdf(e.id)), medf: e => show(FORM.medf(e.id)), tplf: e => show(FORM.tplf(e.id)), fixf: e => show(FORM.fixf(e.id)), watf: () => show(FORM.watf()),
+  wat: e => { LS.set('watAt', Date.now()); act(null, () => upsert('day-' + e.d, { k: 'day', d: e.d, wat: Math.max(0, Math.min(40, (+get('day-' + e.d).wat || 0) + +e.n)) })); },
+  dose: e => act(null, () => patch(e.id, { tk: { [e.d + ' ' + e.s]: (get(e.id).tk || {})[e.d + ' ' + e.s] ? 0 : 1 } })),
+  buy: e => act(null, () => patch(e.id, { ok: get(e.id).ok ? 0 : 1 })), buyClear: () => act(t('deleted'), () => all('buy').filter(x => x.ok).forEach(x => del(x.id))),
+  tplGo: e => { const L = get(e.id).L || []; act(t('addedN', { n: L.length }), () => L.forEach(x => { const q = quick(x, today(), ws()); newTask({ t: q?.s && q.d === today() && !q.rep ? q.t : x, d: e.d, s: q?.s && q.d === today() && !q.rep ? q.s : null, e: q?.s && q.d === today() && !q.rep ? q.e : null }); })); },
+  arrange: () => show(arrange()), block: e => setBlocks(withBlock(blocks(), e.m, !blocks().includes(e.m)), e.m), up: e => setBlocks(moveBlock(blocks(), e.m, -1), e.m, 'up'), down: e => setBlocks(moveBlock(blocks(), e.m, 1), e.m, 'down'), blockReset: () => setBlocks(null),
   sedit: e => show(spendForm(e.id)), snew: () => show(spendForm()), menu: () => show(menuForm(mine())), wallet: e => show(walletForm(e.focus)), carrier: () => show(okCode(get('wallet').code) ? carrierCard() : walletForm(1)), invform: () => show(invoiceForm()), dl: e => { LS.set('dl', +e.m); show(invoiceForm()); if (+e.m) { LS.set('dlSeen', []); fetchInvoices(true); } },
   flen: e => { LS.set('focusLen', +e.m); render(true, true); }, fstart: () => { const task = $('#ftask').value; LS.set('focus', { at: Date.now(), len: LS.get('focusLen', 25), task, art: nextArt() }); render(true); motion.enter(main); beat(); }, fstop: () => { LS.set('focus', null); render(true); toast(t('focusStopped')); },
   obook: (e, b) => motion.cover(main, b.querySelector('.cov'), () => { ui.note = e.m; ui.q = ''; render(true); main.scrollTop = 0; motion.enter(main); }), shelf: () => { ui.note = null; ui.q = ''; render(true); motion.enter(main); }, nbook: () => show(bookForm()), ebook: e => show(bookForm(e.id)), kbook: e => show(askForm(t('delBook'), t('delBookAsk', { t: esc(get(e.id).t), n: inBook(e.id).length }), 'kbookYes', t('remove'))), kbookYes: () => { const id = ui.note; dlg.close(); ui.note = null; act(t('deleted'), () => { inBook(id).forEach(x => patch(x.id, { k: 'memo', b: null })); del(id); }); },
@@ -145,7 +167,7 @@ const A = {
   split: e => split(e.id), plan: e => plan(e.id), ai: e => review(e.key), pin: e => act(null, () => { const on = !get(e.id).pin; all('goal').forEach(g => g.pin && patch(g.id, { pin: false })); if (on) patch(e.id, { pin: true }); }), photoDel: async e => { await store.blob.del(e.id); const x = ui.imgs.find(v => v.id === e.id); if (x) URL.revokeObjectURL(x.url); ui.imgs = ui.imgs.filter(v => v !== x); render(true); },
   copy: e => copy(get(e.id).t), talk: e => { const s = get(e.id).t; A.nchat(); go('assistant'); chat(s); }, nchat: () => { ui.chat = put(newId('c'), { k: 'chat', t: '', ms: [], at: Date.now() }); render(true); $('#ci')?.focus(); }, ochat: e => { ui.chat = e.id; render(true); }, mcopy: e => copy(get(ui.chat).ms[e.i].c), msave: e => act(t('saved'), () => put(newId('n'), { k: e.m, t: get(ui.chat).ms[e.i].c, at: Date.now(), src: t('assistant') })), redo: () => chat('', true),
   collect, look: e => { LS.set('look', e.m); applyLook(); render(true, true); }, pics: e => { LS.set('pics', +e.m); render(true, true); }, motion: e => { LS.set('motion', +e.m); render(true, true); }, lang: e => { LS.set('lang', e.m); setLang(e.m); words(); state(); render(true); }, ws: e => { LS.set('ws', +e.m); render(true, true); },
-  syncNow: () => pull(true), syncOff: async () => { await sync.disconnect(); LS.set('syncOff', 1); lastErr = ''; state(); render(true); }, aiOff: e => { ai.keep(ai.list().filter(c => c.id !== e.id)); ui.ai = ui.models = ui.who = null; render(true); }, aiAdd: e => { ui.ai = e.m ? null : { kind: Object.keys(ai.PRESET).find(k => !ai.list().some(c => c.kind === k)) || 'custom' }; ui.models = null; render(true); }, aiEdit: e => { ui.ai = { ...ai.conf(e.id) }; ui.models = null; render(true); }, aiMain: e => { const L = ai.list(); ai.keep([...L.filter(c => c.id === e.id), ...L.filter(c => c.id !== e.id)]); ui.who = null; render(true); }, models: () => { ui.ai = aiForm(); return busy('models', async () => { ui.models = await ai.models(ui.ai); if (!ui.ai.model) ui.ai.model = ui.models[0] || ''; }); },
+  syncNow: () => pull(true), syncGuide: () => show(syncGuide()), syncOff: async () => { await sync.disconnect(); LS.set('syncOff', 1); lastErr = ui.syncErr = ''; state(); render(true); }, aiOff: e => { ai.keep(ai.list().filter(c => c.id !== e.id)); ui.ai = ui.models = ui.who = null; render(true); }, aiAdd: e => { ui.ai = e.m ? null : { kind: Object.keys(ai.PRESET).find(k => !ai.list().some(c => c.kind === k)) || 'custom' }; ui.models = null; render(true); }, aiEdit: e => { ui.ai = { ...ai.conf(e.id) }; ui.models = null; render(true); }, aiMain: e => { const L = ai.list(); ai.keep([...L.filter(c => c.id === e.id), ...L.filter(c => c.id !== e.id)]); ui.who = null; render(true); }, models: () => { ui.ai = aiForm(); return busy('models', async () => { ui.models = await ai.models(ui.ai); if (!ui.ai.model) ui.ai.model = ui.models[0] || ''; }); },
   alert: async e => { const on = +e.m; LS.set('alert', on); render(true, true); if (!on) return; if (!('Notification' in window)) return toast(t('alertNone')); const p = Notification.permission === 'default' ? await Notification.requestPermission() : Notification.permission; if (p !== 'granted') { LS.set('alert', 0); render(true, true); if (p === 'denied') toast(t('alertBlocked')); } }, ics: () => download(NAME + '.ics', ics(all('task').filter(x => !x.done)), 'text/calendar'), icsOne: e => download(NAME + '.ics', ics([{ id: e.id, ...get(e.id) }]), 'text/calendar'), install: async () => { const p = ui.install; ui.install = null; await p.prompt(); render(true); },
   bkPick: async () => { try { const n = await auto.pick(); if (n === null) return; dlg.close(); toast(n ? t('restored', { n }) : t('bkOn')); render(true); } catch (e) { toast(t(e.message === 'bad' ? 'bkBad' : 'bkErr')); } }, bkAllow: async () => { if (await auto.allow()) { dlg.close(); render(true); } else toast(t('bkAsk')); }, bkStop: () => auto.stop(),
   // iPhone 用分享選單存到「檔案」;其他裝置直接下載
@@ -156,20 +178,27 @@ document.addEventListener('click', ev => { const b = ev.target.closest('[data-a]
 const F = {
   // 在某一天的頁面加事情:沒寫日期就排在那一天
   task: v => { const q = quick(v, today(), ws()), said = q && (q.d !== today() || q.rep || /今[天日早晚]|today|tonight/i.test(v)); act(null, () => newTask(said ? q : { ...(q || { t: v }), d: ui.d })); if (said && q.d !== ui.d && !q.rep) toast(t('movedTo', { when: nice(q.d) }), 'undo'); },
+  buy: v => act(null, () => v.split(/[,，、;；\n]/).map(x => x.trim()).filter(Boolean).slice(0, 30).forEach((x, i) => put(newId('u') + i, { k: 'buy', t: x.slice(0, 200), ok: 0, at: Date.now() + i }))),
   habit: v => act(null, () => put(newId('h'), { k: 'habit', t: v, days: {} })), proj: v => act(null, () => put(newId('p'), { k: 'proj', t: v, due: null, note: '', steps: [], off: 0, at: Date.now() })), step: (v, f) => act(null, () => patch(f.dataset.id, { steps: [...(get(f.dataset.id).steps || []), { t: v, done: false }] })), goal: v => { ui.gy = +$('#gy').value; act(null, () => put(newId('g'), { k: 'goal', t: v, y: ui.gy, pct: 0 })); }, note: v => act(null, () => put(newId('n'), { ...(book(ui.note).k ? { k: 'note', b: ui.note } : { k: ui.note }), t: v, at: Date.now() })),
   spend: v => { const L = spend(v, today(), true); if (!L) return toast(t('noAmount')); if (L.some(x => x.d.slice(0, 7) !== ui.d.slice(0, 7))) ui.d = L[0].d; act(null, () => L.forEach(newSpend)); }, chat: v => chat(v),
 };
 const val = s => $(s)?.value || null;
+const keepTool = (f, k, q) => { const id = f.dataset.id; dlg.close(); act(id ? t('saved') : null, () => id ? patch(id, q) : put(newId(k), { k, ...q, at: Date.now() })); };
 const forms = {
+  cdf: f => { const x = val('#k-t')?.trim(), d = val('#k-d'); if (x && d) keepTool(f, 'cd', { t: x, d, y: $('#k-y').checked ? 1 : 0 }); },
+  medf: f => { const x = val('#k-t')?.trim(), s = [...new Set([...f.querySelectorAll('[name=k-s]')].map(e => e.value).filter(Boolean))].sort(); if (!x) return; if (!s.length) return toast(t('err_fill')); keepTool(f, 'med', { t: x, s }); },
+  tplf: f => { const x = val('#k-t')?.trim(), L = $('#k-l').value.split('\n').map(v => v.trim().slice(0, 200)).filter(Boolean).slice(0, 40); if (!x) return; if (!L.length) return toast(t('err_fill')); keepTool(f, 'tpl', { t: x, L }); },
+  fixf: f => { const x = val('#k-t')?.trim(), amt = Math.round(100 * parseFloat($('#k-a').value.replace(/,/g, ''))) / 100, n = +val('#k-n'), old = f.dataset.id && get(f.dataset.id); if (!x) return; if (!(amt > 0 && amt < 1e9)) return toast(t('noAmount')); keepTool(f, 'fix', { t: x, amt, day: n, c: CATS.includes(val('#k-c')) ? val('#k-c') : 'other', ...(old && old.day === n ? {} : { m: old && old.m > startFix(n, today()) ? old.m : startFix(n, today()) }) }); fixed(); },
+  watf: () => { const g = Math.max(1, Math.min(20, Math.round(+val('#k-g')) || 8)), e = +val('#k-e') || 0; dlg.close(); LS.set('watAt', Date.now()); act(t('saved'), () => upsert('tools', { k: 'tools', goal: g, every: e })); if (e && !alerts()) toast(t('watOff')); },
   edit: f => { const x = val('#e-t')?.trim(); if (!x) return; const id = f.dataset.id, q = { t: x, d: val('#e-d'), s: val('#e-s'), e: val('#e-e'), due: val('#e-u'), note: $('#e-n').value, rep: val('#e-r'), p: val('#e-p'), pri: $('#e-i').checked ? 1 : 0 }; dlg.close(); act(id ? null : t('saved'), () => id ? patch(id, q) : newTask(q)); },
   pedit: f => { const x = val('#e-t')?.trim(); if (!x) return; const q = { t: x, due: val('#e-d'), g: val('#e-g'), note: $('#e-n').value, off: $('#e-i').checked ? 1 : 0 }; dlg.close(); act(null, () => patch(f.dataset.id, q)); },
   restore: async () => { const file = $('#r-f').files[0], text = file ? await file.text() : $('#r-t').value; try { const n = store.restore(text); dlg.close(); toast(t('restored', { n })); render(true); pull(); } catch { toast(t('restoreBad')); } },
   aiconf: () => { const c = aiForm(); if (!c.model || !c.base || (!c.key && !ai.PRESET[c.kind].local && c.kind !== 'custom')) return toast(t('err_fill')); const L = ai.list(); ai.keep(L.some(x => x.id === c.id) ? L.map(x => x.id === c.id ? c : x) : [...L, c]); ui.ai = null; toast(t('saved')); render(true); },
   sedit: f => { const n = Math.round(100 * parseFloat($('#s-a').value.replace(/,/g, ''))) / 100; if (!(n > 0) || !val('#s-d')) return toast(t('noAmount')); const q = { t: $('#s-t').value.trim(), amt: n, d: val('#s-d'), inc: val('#s-i') ? 1 : 0, c: CATS.includes(val('#s-c')) ? val('#s-c') : f.dataset.id ? 'other' : null }; dlg.close(); if (!f.dataset.id) { act(t('saved'), () => newSpend(q)); return; } act(t('saved'), () => patch(f.dataset.id, { ...q, at: Date.now() })); },
-  menu: f => { const L = [...f.querySelectorAll('[name=pg]:checked')].map(x => x.value), first = ui.first; ui.first = null; setVoice(f.querySelector('[name=vo]').checked ? 1 : 0); dlg.close(); if (first) { upsert('menu', { k: 'menu', L }); render(true); motion.enter(main); } else act(t('saved'), () => upsert('menu', { k: 'menu', L })); if (page() !== 'today' && PICK.includes(page()) && !L.includes(page())) location.hash = 'today'; },
+  menu: f => { const L = [...f.querySelectorAll('[name=pg]:checked')].map(x => x.value), W = [...f.querySelectorAll('[name=wg]:checked')].map(x => x.value), B = TOOLS.reduce((b, k) => withBlock(b, k, W.includes(k)), blocks()), set = { k: 'menu', L, ...(B.join() === blocks().join() ? {} : { B }) }, first = ui.first; ui.first = null; setVoice(f.querySelector('[name=vo]').checked ? 1 : 0); dlg.close(); if (first) { upsert('menu', set); render(true); motion.enter(main); } else act(t('saved'), () => upsert('menu', set)); if (page() !== 'today' && PICK.includes(page()) && !L.includes(page())) location.hash = 'today'; },
   wallet: () => { const code = ($('#w-k')?.value || '').trim().toUpperCase(), b = parseFloat($('#w-b').value.replace(/,/g, '')) || 0; if (code && !okCode(code)) return toast(t('badCarrier')); const first = code && !get('wallet').code; dlg.close(); act(t('saved'), () => upsert('wallet', { k: 'wallet', budget: Math.max(0, b), cur: CURS.includes(val('#w-c')) ? val('#w-c') : 'USD', ...($('#w-k') ? { code } : {}) })); if (first) show(carrierCard()); },
   book: f => { const x = val('#b-t')?.trim(); if (!x) return; const pick = n => f.querySelector(`[name=${n}]:checked`)?.value, q = { t: x, art: pick('art') in ART ? pick('art') : 'cat', tint: TINTS.includes(pick('tint')) ? pick('tint') : 'plain' }, id = f.dataset.id; dlg.close(); act(id ? t('saved') : null, () => id ? patch(id, q) : put(newId('b'), { k: 'book', ...q, at: Date.now() })); },
-  gist: async () => { const tk = val('#g-t')?.trim(), ps = val('#g-p'); if (!tk || !ps) return toast(t('err_fill')); if (ps.length < 8) return toast(t('err_short')); await busy('gist', async () => { await sync.connect(tk, ps); LS.set('syncOff', 0); lastErr = ''; toast(t('syncGist')); }); state(); render(true); },
+  gist: async () => { const tk = val('#g-t')?.trim(), ps = val('#g-p'); if (!tk || !ps) return toast(t('err_fill')); if (ps.length < 8) return toast(t('err_short')); await busy('gist', async () => { await sync.connect(tk, ps); LS.set('syncOff', 0); lastErr = ui.syncErr = ''; toast(t('syncGist')); }); state(); render(true); },
 };
 document.addEventListener('submit', ev => {
   ev.preventDefault(); const f = ev.target, k = f.dataset.form; if (f.id === 'cf') return run(cmd.value); if (forms[k]) return forms[k](f);
@@ -242,3 +271,5 @@ main.addEventListener('keydown', e => { if (e.target.id === 'hex' && e.key === '
 const bkSeen = () => { if (page() === 'prefs' && !dlg.open && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) render(true, true); };
 const bkStart = () => auto.start(bkSeen).then(() => { if (auto.status.s === 'ask') addEventListener('click', e => { if (!e.target.closest?.('[data-a^=bk]')) A.bkAllow(); }, { once: true, capture: true }); });
 bkStart();
+extra.picks = toolPicks;
+setTimeout(fixed, 3000); // 先讓同步跑完,別台記過的就不會再記一次

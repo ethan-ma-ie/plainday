@@ -1,5 +1,5 @@
 // 計劃本的規則:哪天有哪些事、怎麼算完成、AI 可以改什麼。這裡不碰畫面,所以可以單獨測試。
-import { S, LS, all, get, put, patch, del, upsert } from './store.js';
+import { S, R, LS, all, get, put, patch, del, upsert } from './store.js';
 import { day, iso, addDays, pad } from './parse.js';
 import { CATS, guess } from './money.js';
 const today = () => iso(new Date());
@@ -82,7 +82,43 @@ export function apply(ops) {
     else if (o.op === 'diary' && o.text) { const old = get('day-' + d).diary; upsert('day-' + d, { k: 'day', d, diary: (old ? old + '\n' : '') + str(o.text) }); }
     else if (o.op === 'reflect') { const f = {}; for (const r of ['r1', 'r2', 'r3']) if (o[r]) f[r] = str(o[r]); Object.keys(f).length ? upsert('day-' + d, { k: 'day', d, ...f }) : n--; }
     else if (o.op === 'week' && o.goal) upsert('week-' + weekStart(d), { k: 'week', d: weekStart(d), goal: str(o.goal) });
-    else if (o.op === 'delete' && x && !['pc', 'wallet', 'menu'].includes(x.k)) del(o.id); else n--;
+    else if (o.op === 'delete' && x && !['pc', 'wallet', 'menu', 'tools'].includes(x.k)) del(o.id); else n--;
   }
   return n;
 }
+
+/* ---------- 今天頁的區塊 ---------- */
+/** 原本就有的區塊,順序和手機上一樣。 */
+export const BASE = ['tasks', 'habits', 'timeline', 'three', 'daylog'];
+/** 可以自己加的小工具,預設都沒開。 */
+export const TOOLS = ['cd', 'water', 'med', 'shop', 'tpl', 'fix'];
+/** 今天頁要顯示哪些、照什麼順序。沒改過就是原本的樣子;待辦一定在。 */
+export function blocks() { const B = get('menu').B; if (!Array.isArray(B)) return BASE; const L = [...new Set(B)].filter(x => BASE.includes(x) || TOOLS.includes(x)); return L.includes('tasks') ? L : ['tasks', ...L]; }
+export const uses = id => blocks().includes(id);
+/** 開一個區塊:小工具放在習慣後面(沒有習慣就放在待辦後面),原本的區塊放最後。 */
+export function withBlock(L, id, on) {
+  if (id === 'tasks') return L; const rest = L.filter(x => x !== id); if (!on) return rest; if (L.includes(id)) return L; if (BASE.includes(id)) return [...rest, id];
+  const last = Math.max(rest.indexOf('tasks'), rest.indexOf('habits'), ...TOOLS.map(x => rest.indexOf(x)).filter(i => i < (rest.includes('timeline') ? rest.indexOf('timeline') : 99))); return [...rest.slice(0, last + 1), id, ...rest.slice(last + 1)];
+}
+export function moveBlock(L, id, n) { const i = L.indexOf(id), j = i + n; if (i < 0 || j < 0 || j >= L.length) return L; const M = [...L]; [M[i], M[j]] = [M[j], M[i]]; return M; }
+
+const inMonth = (m, dd) => m + '-' + pad(Math.min(dd, monthEnd(m + '-01'))), nextMonth = m => { const [y, n] = m.split('-').map(Number); return n === 12 ? y + 1 + '-01' : y + '-' + pad(n + 1); }, prevMonth = m => addDays(m + '-01', -1).slice(0, 7);
+/** 倒數日下一次是哪一天。每年重複的,2/29 在平年算 2/28。 */
+export function nextDate(x, d) { if (!x.y || x.d >= d) return x.d; const at = y => inMonth(y + x.d.slice(4, 7), +x.d.slice(8)), y = +d.slice(0, 4); return at(y) >= d ? at(y) : at(y + 1); }
+/** 固定支出最近一次已經到期的月份。新增時從下一次開始記,不補以前的。 */
+export const lastDue = (dd, d) => inMonth(d.slice(0, 7), dd) <= d ? d.slice(0, 7) : prevMonth(d.slice(0, 7));
+export const startFix = (dd, d) => inMonth(d.slice(0, 7), dd) === d ? prevMonth(d.slice(0, 7)) : lastDue(dd, d);
+/** 到期的固定支出記進帳裡。id 固定,兩台裝置同時記也只有一筆;記過又被刪掉的不會再出現。 */
+export function runFixed(d) {
+  let n = 0; if (!uses('fix')) return n;
+  for (const x of all('fix')) {
+    let m = nextMonth(x.m || prevMonth(d.slice(0, 7))), made = 0, end = x.m;
+    for (; made < 24 && inMonth(m, x.day) <= d; m = nextMonth(m), made++) { const id = `x-fix-${x.id}-${m}`; if (!R.has(id)) { put(id, { k: 'exp', t: x.t, amt: x.amt, d: inMonth(m, x.day), inc: 0, c: x.c, at: Date.now() }); n++; } end = m; }
+    if (end !== x.m) patch(x.id, { m: end });
+  }
+  return n;
+}
+/** 今天要吃的藥,一個時間一列。 */
+export const doses = d => all('med').flatMap(x => (x.s || []).map(s => ({ id: x.id, t: x.t, s, on: !!(x.tk || {})[d + ' ' + s] }))).sort((a, b) => a.s.localeCompare(b.s) || a.t.localeCompare(b.t));
+/** 該不該提醒喝水:早上 9 點到晚上 9 點、還沒喝到目標、離上次喝或上次提醒夠久。 */
+export const thirsty = (cups, goal, every, last, now = new Date()) => every > 0 && cups < goal && now.getHours() >= 9 && now.getHours() < 21 && now - last >= every * 36e5;

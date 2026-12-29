@@ -21,6 +21,8 @@ I wanted a planner I could speak to, on both my phone and laptop, with to-dos, p
 - **Looks**: white, gray, black, lilac, or any color code.
 - **Automatic backup**: in Chrome or Edge on a computer, choose a folder and every change is saved there. After clearing browser data, choose the same folder to load your plan again. Photos are not included.
 - **Voice button**: turn it on or off in Settings. When off, the phone’s microphone button becomes a “+” for typing.
+- **Arrange Today**: turn sections on or off and change their order.
+- **Optional tools** (all off by default): countdowns, water, medicine reminders, shopping list, task sets, and fixed monthly costs that are recorded automatically. Turn them on in the first menu or in Settings → Arrange Today. Reminders need Plainday to be open.
 - **Notifications**: turn them on or off in Settings.
 
 ![Turning a page](docs/page-turn.jpg)
@@ -109,7 +111,7 @@ node --test
 | `js/rules.js` | Repeats, deadlines, changes AI may make |
 | `js/merge.js`, `js/store.js`, `js/sync.js` | Records, storage, sync |
 | `js/ai.js` | AI connections |
-| `js/views.js`, `js/pages.js`, `js/app.js` | Pages and events |
+| `js/views.js`, `js/pages.js`, `js/tools.js`, `js/app.js` | Pages, optional tools, events |
 | `js/motion.js`, `js/doodles.js` | Motion, drawings |
 | `server.js`, `monitor/` | Local server, computer status |
 
