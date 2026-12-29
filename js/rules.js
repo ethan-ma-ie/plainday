@@ -4,7 +4,8 @@ import { day, iso, addDays, pad } from './parse.js';
 import { CATS, guess } from './money.js';
 import { lunar, isLunar } from './lunar.js';
 import { holidays } from './holidays.js';
-const today = () => iso(new Date());
+import { wall } from './zone.js';
+const today = () => iso(wall());
 
 export const REPEAT = ['daily', 'weekday', 'weekly', 'monthly'];
 export const NOTES = ['memo', 'quote', 'decision', 'insight'];
@@ -123,4 +124,4 @@ export function runFixed(d) {
 /** 今天要吃的藥,一個時間一列。 */
 export const doses = d => all('med').flatMap(x => (x.s || []).map(s => ({ id: x.id, t: x.t, s, on: !!(x.tk || {})[d + ' ' + s] }))).sort((a, b) => a.s.localeCompare(b.s) || a.t.localeCompare(b.t));
 /** 該不該提醒喝水:早上 9 點到晚上 9 點、還沒喝到目標、離上次喝或上次提醒夠久。 */
-export const thirsty = (cups, goal, every, last, now = new Date()) => every > 0 && cups < goal && now.getHours() >= 9 && now.getHours() < 21 && now - last >= every * 36e5;
+export const thirsty = (cups, goal, every, last, now = wall()) => every > 0 && cups < goal && now.getHours() >= 9 && now.getHours() < 21 && now - last >= every * 36e5;

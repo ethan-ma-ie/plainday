@@ -5,6 +5,7 @@ import cn from '../lang/zh-CN.js';
 import ja from '../lang/ja.js';
 import { LS } from './store.js';
 import { day, iso, addDays } from './parse.js';
+import { wall } from './zone.js';
 
 export const NAME = 'Plainday';
 export const LANGS = { 'zh-TW': zh, 'zh-CN': cn, en, ja };
@@ -20,10 +21,11 @@ export function t(key, v) {
   if (s.includes(' | ')) s = s.split(' | ')[v?.n === 1 ? 0 : 1];
   return s.replace(/\{(\w+)\}/g, (_, k) => v?.[k] ?? '');
 }
-const F = o => cache[JSON.stringify(o)] ||= new Intl.DateTimeFormat(lang, o);
+const F = o => cache[new Date().getTimezoneOffset() + JSON.stringify(o)] ||= new Intl.DateTimeFormat(lang, o);
 export const fmt = (d, o) => F(o).format(day(d));
-export const today = () => iso(new Date());
-export const hm = (x = new Date()) => String(x.getHours()).padStart(2, '0') + ':' + String(x.getMinutes()).padStart(2, '0');
+export const today = () => iso(wall());
+/** 某一刻的時:分,照使用者選的時區。 */
+export const hm = (x = Date.now()) => { const w = wall(+x); return String(w.getHours()).padStart(2, '0') + ':' + String(w.getMinutes()).padStart(2, '0'); };
 export const md = d => fmt(d, { month: 'short', day: 'numeric' });
 export const wd = d => fmt(d, { weekday: /^(zh|ja)/.test(lang) ? 'narrow' : 'short' });
 export const nice = d => d === today() ? t('today') : d === addDays(today(), 1) ? t('tomorrow') : d === addDays(today(), -1) ? t('yesterday') : fmt(d, { month: 'short', day: 'numeric', weekday: 'short', ...(d.slice(0, 4) === today().slice(0, 4) ? {} : { year: 'numeric' }) });

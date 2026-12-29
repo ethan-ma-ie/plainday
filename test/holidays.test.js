@@ -7,3 +7,8 @@ test('放假、節日、補班', () => {
   assert.deepEqual(['TW', 'JP', 'HK', 'GB', 'US'].map(r => off(r, 2026)), [22, 18, 17, 8, 12]); assert.equal(off('CN', 2026), 33); assert.equal(off('CN', 2027), 29); assert.deepEqual(years('TW'), ['2026', '2027']);
 });
 test('每個名稱都有四種語言,沒公布的年份只有節日', () => { for (const r of REGIONS) for (let d = '2026-01-01'; d < '2029-01-01'; d = addDays(d, 1)) for (const x of holidays(r, d)) for (const l of ['en', 'zh-TW', 'zh-CN', 'ja']) assert.notEqual(holidayName(x.n, l), x.n, x.n); assert.ok(holidays('TW', '2028-01-26').some(x => x.n === 'cny' && !x.off)); assert.equal(off('TW', 2028), 0); });
+test('新地區 2027 年的放假日跟官方公布的一樣', () => {
+  const off = (r, y = 2027) => { const L = []; for (let d = `${y}-01-01`; d <= `${y}-12-31`; d = addDays(d, 1)) if (holidays(r, d).some(x => x.off === 1)) L.push(d.slice(5)); return L.join(' '); };
+  assert.equal(off('SG'), '01-01 02-06 02-07 02-08 03-10 03-26 05-01 05-17 05-20 08-09 10-28 12-25'); assert.equal(off('ID').split(' ').length, 26); assert.equal(off('KR'), '01-01 02-06 02-07 02-08 02-09 03-01 05-01 05-03 05-05 05-13 06-06 07-17 07-19 08-15 08-16 09-14 09-15 09-16 10-03 10-04 10-09 10-11 12-25 12-27');
+  assert.match(off('VN'), /02-04 02-05 02-06 02-07 02-08 02-09 02-10/); assert.equal(off('DE'), '01-01 03-26 03-29 05-01 05-06 05-17 10-03 12-25 12-26'); assert.equal(off('FR').split(' ').length, 11); assert.match(off('CA', 2026), /05-18/); assert.match(off('CA'), /05-24/); assert.deepEqual(years('FR'), []);
+});

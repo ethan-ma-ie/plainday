@@ -1,6 +1,7 @@
 // 專注計時的規則:往上計時或倒數、暫停、記成幾分鐘。這裡不碰畫面,所以可以單獨測試。
 import { get, upsert } from './store.js';
 import { iso } from './parse.js';
+import { wall } from './zone.js';
 export const MAX = 12 * 36e5, FULL = 25; // 忘了停的往上計時,到 12 小時就結束;往上計時 25 分鐘畫完一張圖
 /** 舊版存的計時沒有暫停和模式,補成現在的樣子。len 是 0 就是往上計時。 */
 export const norm = f => f && { gone: 0, on: f.at, tint: 'plain', t: '', ...f };
@@ -15,7 +16,7 @@ export const resume = (f, now = Date.now()) => ({ ...f, on: now });
 export const minutes = (f, now) => Math.floor(Math.min(elapsed(f, now), limit(f)) / 6e4);
 /** 記進那一天。不到一分鐘不記;時間夠了才有圖。回傳記了幾分鐘。 */
 export function record(f, now) {
-  const m = minutes(f, now); if (m < 1) return 0; const d = iso(new Date(f.at)), D = get('day-' + d);
+  const m = minutes(f, now); if (m < 1) return 0; const d = iso(wall(f.at)), D = get('day-' + d);
   upsert('day-' + d, { k: 'day', d, foc: (+D.foc || 0) + m, fl: { [f.at]: { t: f.t, m, c: f.tint } }, ...(progress(f, now) >= 1 ? { art: [...(D.art || []), f.art].slice(-24) } : {}) }); return m;
 }
 /** 那一天專注過的事,由早到晚。 */

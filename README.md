@@ -13,7 +13,8 @@ I wanted a planner I could speak to, on both my phone and laptop, with to-dos, p
 - **Speech and typing**: “Meeting tomorrow at 3pm, bank at 4pm” becomes two to-dos. “Lunch 12” becomes an expense.
 - **Day, week, month, year**: timeline, deadlines, repeats, habits. Swipe or use the arrow keys to turn the page.
 - **Choose your pages**: pick them on first open, change them with “+” in the sidebar. The list resizes to fit.
-- **Holidays**: choose Taiwan, mainland China, Hong Kong, Japan, the US or the UK. Public holidays, substitute days, make-up working days and festivals appear in the calendar and on Today. Can be turned off.
+- **Holidays**: 17 countries and regions: Taiwan, mainland China, Hong Kong, Japan, South Korea, Singapore, Malaysia, Indonesia, Thailand, Vietnam, Australia, New Zealand, the US, Canada, the UK, Germany and France. Public holidays, substitute days, make-up working days and festivals appear in the calendar and on Today. Can be turned off.
+- **Time zones**: follows the device by default and suggests the countries that share its time. Pick a city, or any time zone in the world. When the time zone changes, choose whether upcoming events are adjusted for the difference.
 - **Important dates**: birthdays, anniversaries and plans with a place and notes, repeating yearly by the solar or lunar calendar. With notifications on, you’re reminded the day before and on the day.
 - **Money**: manual entry, automatic categories, monthly budget, and Taiwan e-invoice barcode and CSV import.
 - **Focus mode**: write what you’ll work on or pick a to-do, choose a color, then count down or count up. The full-screen timer shows the task, time, and start and end times, and can be paused.
@@ -31,6 +32,7 @@ I wanted a planner I could speak to, on both my phone and laptop, with to-dos, p
 
 ## What’s new
 
+- **0.11.0**: Holidays for 11 more countries. Time zones: detected automatically, chosen by city, with optional conversion of upcoming events when you move or travel.
 - **0.10.0**: AI now runs on your own computer with open-source models. Services that need a paid key are gone, and keys stored on the device are deleted. Also new: week, month and year summaries, a mood calendar you can page through, and a two-column settings page. Fixed the cut-off year on Goals.
 - **0.9.1**: The sync form explains what to enter in each field.
 - **0.9.0**: Public holidays and festivals for six regions, important dates with a place and notes, lunar birthdays.
@@ -123,8 +125,10 @@ Do this once on each device. GitHub tokens and gists are free.
 ## Holiday data
 
 Days off for Taiwan, mainland China, Hong Kong and Japan cover 2026 and 2027, and the UK (England and Wales) to 2029, as published by each government. US federal holidays are calculated from the rules. Later years show festivals only until official dates are added. Lunar dates follow the Hong Kong Observatory tables for 1930 to 2060. Company holidays may differ.
+South Korea, Singapore, Malaysia, Indonesia, Thailand, Vietnam, Australia and New Zealand cover 2026 and 2027, nationwide holidays only. Canada (federal), Germany and France are calculated from the rules. State and provincial holidays are not included, and Islamic holidays may move by a day.
 
-Sources: [DGPA Taiwan](https://www.dgpa.gov.tw/), [gov.cn](https://www.gov.cn/), [Hong Kong 1823](https://www.1823.gov.hk/), [Cabinet Office Japan](https://www8.cao.go.jp/chosei/shukujitsu/gaiyou.html), [GOV.UK](https://www.gov.uk/bank-holidays), [OPM](https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/), [Hong Kong Observatory](https://www.hko.gov.hk/en/gts/time/conversion.htm).
+
+Sources: [DGPA Taiwan](https://www.dgpa.gov.tw/), [gov.cn](https://www.gov.cn/), [Hong Kong 1823](https://www.1823.gov.hk/), [Cabinet Office Japan](https://www8.cao.go.jp/chosei/shukujitsu/gaiyou.html), [GOV.UK](https://www.gov.uk/bank-holidays), [OPM](https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/), [Hong Kong Observatory](https://www.hko.gov.hk/en/gts/time/conversion.htm)., [MOM](https://mom.gov.sg/newsroom/press-releases/2026/0618-public-holidays-for-2027), [Setneg](https://setneg.go.id/baca/index/inilah_skb_3_menteri_libur_nasional_dan_cuti_bersama_2027), [Lâm Đồng](https://baolamdong.vn/lich-nghi-tet-duong-lich-tet-am-lich-va-cac-ngay-nghi-le-nam-2027-cho-can-bo-cong-chuc-vien-chuc-va-nguoi-lao-dong-481218.html), [HRO](https://www.humanresourcesonline.net/malaysia-s-2027-public-holidays-full-list-of-federal-and-state-holidays), [KB](https://kbthink.com/life/daily/2027-calendar-holidays.html), [Office Holidays](https://www.officeholidays.com/)
 
 ## Where data goes
 

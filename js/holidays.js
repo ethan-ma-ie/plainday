@@ -1,8 +1,9 @@
 // 各地的國定假日和節日。放假日期照官方公布的抄,一年更新一次;節日用規則算。這裡不碰畫面。
 // 來源:台灣 dgpa.gov.tw 辦公日曆表、中國 gov.cn 國務院辦公廳通知、香港 1823.gov.hk、日本 cao.go.jp、英國 gov.uk(英格蘭和威爾斯)、美國 opm.gov 的規則。
+// 韓國 우주항공청 월력요항、新加坡 mom.gov.sg、馬來西亞 JPM、印尼 SKB 3 Menteri、泰國銀行公告、越南內務部公告;加拿大(聯邦)、德國、法國照規則算。只列全國放假的日子。
 import { day, addDays, pad } from './parse.js';
 import { lunar } from './lunar.js';
-export const REGIONS = ['TW', 'CN', 'HK', 'JP', 'US', 'GB'];
+export const REGIONS = ['TW', 'CN', 'HK', 'JP', 'US', 'GB', 'AU', 'KR', 'SG', 'MY', 'ID', 'TH', 'VN', 'NZ', 'CA', 'DE', 'FR'];
 /** 月日:名稱。前面有 - 的是調休上班日,10:01-07 是連續幾天。 */
 const DAYS = {
   TW: { 2026: '0101:found 0215:eve0 0216:eve 0217-0219:cny 0220:mk 0227:mk 0228:peace 0403:mk 0404:child 0405:qm 0406:mk 0501:labor 0619:db 0925:ma 0928:teacher 1009:mk 1010:nd 1025:retro 1026:mk 1225:const', 2027: '0101:found 0204:eve0 0205:eve 0206-0208:cny 0209-0210:mk 0228:peace 0301:mk 0404:child 0405:qm 0406:mk 0430:mk 0501:labor 0609:db 0915:ma 0928:teacher 1010:nd 1011:mk 1025:retro 1224:mk 1225:const 1231:mk' },
@@ -10,6 +11,14 @@ const DAYS = {
   HK: { 2026: '0101:ny 0217-0219:cny 0403:gf 0404:gf2 0406:qm2 0407:em2 0501:labor 0525:bud2 0619:db 0701:hksar 0926:ma2 1001:nd 1019:cy2 1225:xmas 1226:box2', 2027: '0101:ny 0206:cny 0208-0209:cny 0326:gf 0327:gf2 0329:em 0405:qm 0501:labor 0513:bud 0609:db 0701:hksar 0916:ma2 1001:nd 1008:cy 1225:xmas 1227:box2' },
   JP: { 2026: '0101:jny 0112:adult 0211:jfound 0223:emperor 0320:vernal 0429:showa 0503:jconst 0504:green 0505:jchild 0506:jk 0720:marine 0811:mount 0921:aged 0922:jk 0923:autumn 1012:sports 1103:culture 1123:thanks', 2027: '0101:jny 0111:adult 0211:jfound 0223:emperor 0321:vernal 0322:jk 0429:showa 0503:jconst 0504:green 0505:jchild 0719:marine 0811:mount 0920:aged 0923:autumn 1011:sports 1103:culture 1123:thanks' },
   GB: { 2026: '0101:ny 0403:gf 0406:em 0504:may 0525:spring 0831:summer 1225:xmas 1228:sub', 2027: '0101:ny 0326:gf 0329:em 0503:may 0531:spring 0830:summer 1227-1228:sub', 2028: '0103:sub 0414:gf 0417:em 0501:may 0529:spring 0828:summer 1225:xmas 1226:box', 2029: '0101:ny 0330:gf 0402:em 0507:may 0528:spring 0827:summer 1225:xmas 1226:box' },
+  AU: { 2026: '0101:ny 0126:aus 0403:gf 0406:em 0425:anzac 1225:xmas 1226:box 1228:mk', 2027: '0101:ny 0126:aus 0326:gf 0329:em 0425:anzac 1225:xmas 1226:box 1227-1228:mk' },
+  NZ: { 2026: '0101:ny 0102:ny2 0206:wait 0403:gf 0406:em 0425:anzac 0427:mk 0601:kb 0710:mata 1026:lab 1225:xmas 1226:box 1228:mk', 2027: '0101:ny 0102:ny2 0104:mk 0206:wait 0208:mk 0326:gf 0329:em 0425:anzac 0426:mk 0607:kb 0625:mata 1025:lab 1225:xmas 1226:box 1227-1228:mk' },
+  KR: { 2026: '0101:ny 0216-0218:seol 0301:sam 0302:mk 0501:labor 0505:child 0524:bud 0525:mk 0606:hyun 0717:kcon 0815:lib 0817:mk 0924-0926:chu 1003:gae 1005:mk 1009:hang 1225:xmas', 2027: '0101:ny 0206-0208:seol 0209:mk 0301:sam 0501:labor 0503:mk 0505:child 0513:bud 0606:hyun 0717:kcon 0719:mk 0815:lib 0816:mk 0914-0916:chu 1003:gae 1004:mk 1009:hang 1011:mk 1225:xmas 1227:mk' },
+  SG: { 2026: '0101:ny 0217-0218:cny 0321:eid 0403:gf 0501:labor 0527:adha 0531:vesak 0601:mk 0809:nd 0810:mk 1108:deep 1109:mk 1225:xmas', 2027: '0101:ny 0206-0207:cny 0208:mk 0310:eid 0326:gf 0501:labor 0517:adha 0520:vesak 0809:nd 1028:deep 1225:xmas' },
+  MY: { 2026: '0217-0218:cny 0321-0322:eid 0501:labor 0527:adha 0531:vesak 0601:agong 0831:nd 0916:mday 1225:xmas', 2027: '0206-0207:cny 0310-0311:eid 0501:labor 0517:adha 0520:vesak 0606:muh 0607:agong 0815:mawl 0831:nd 0916:mday 1028:deep 1225:xmas' },
+  ID: { 2026: '0101:ny 0116:isra 0216:cuti 0217:cny 0318:cuti 0319:nyepi 0320:cuti 0321-0322:eid 0323-0324:cuti 0403:gf 0405:easter 0501:labor 0514:asc 0515:cuti 0527:adha 0528:cuti 0531:vesak 0601:panc 0616:muh 0817:ind 0825:mawl 1224:cuti 1225:xmas', 2027: '0101:ny 0105:isra 0205:cuti 0206:cny 0308:nyepi 0309:cuti 0310-0311:eid 0312:cuti 0315:cuti 0325:cuti 0326:gf 0328:easter 0501:labor 0506:asc 0517:adha 0518-0519:cuti 0520:vesak 0601:panc 0606:muh 0815:mawl 0817:ind 1224:cuti 1225:xmas 1226:isra' },
+  TH: { 2026: '0101:ny 0303:makha 0406:chak 0413-0415:song 0501:labor 0504:coro 0531:vesak 0601:mk 0603:thq 0728:thk 0729:asan 0812:thm 1013:bhum 1023:chula 1205:thf 1207:mk 1210:thc 1231:nye', 2027: '0101:ny 0221:makha 0222:mk 0406:chak 0413-0415:song 0501:labor 0503:mk 0504:coro 0520:vesak 0603:thq 0719:asan 0728:thk 0812:thm 1013:bhum 1023:chula 1025:mk 1205:thf 1206:mk 1210:thc 1231:nye' },
+  VN: { 2026: '0101:ny 0102:mk 0216-0220:tet 0426:hung 0427:mk 0430:reun 0501:labor 0831:mk 0901-0902:nd 1124:vcul', 2027: '0101:ny 0204-0208:tet 0209-0210:mk 0416:hung 0430:reun 0501:labor 0503:mk 0727:inv 0902-0903:nd 1124:vcul' },
 };
 /** 名稱:英文、繁中、簡中、日文。 */
 const NAME = {
@@ -18,6 +27,14 @@ const NAME = {
   jny: ['New Year’s Day', '元旦', '元旦', '元日'], adult: ['Coming of Age Day', '成人之日', '成人之日', '成人の日'], jfound: ['National Foundation Day', '建國紀念日', '建国纪念日', '建国記念の日'], emperor: ['Emperor’s Birthday', '天皇誕生日', '天皇诞生日', '天皇誕生日'], vernal: ['Vernal Equinox Day', '春分之日', '春分之日', '春分の日'], showa: ['Showa Day', '昭和之日', '昭和之日', '昭和の日'], jconst: ['Constitution Memorial Day', '憲法紀念日', '宪法纪念日', '憲法記念日'], green: ['Greenery Day', '綠之日', '绿之日', 'みどりの日'], jchild: ['Children’s Day', '兒童之日', '儿童之日', 'こどもの日'], jk: ['Public holiday', '休假日', '休假日', '休日'], marine: ['Marine Day', '海之日', '海之日', '海の日'], mount: ['Mountain Day', '山之日', '山之日', '山の日'], aged: ['Respect for the Aged Day', '敬老之日', '敬老之日', '敬老の日'], autumn: ['Autumnal Equinox Day', '秋分之日', '秋分之日', '秋分の日'], sports: ['Sports Day', '運動之日', '运动之日', 'スポーツの日'], culture: ['Culture Day', '文化之日', '文化之日', '文化の日'], thanks: ['Labor Thanksgiving Day', '勤勞感謝之日', '勤劳感谢之日', '勤労感謝の日'],
   may: ['Early May bank holiday', '五月初銀行假日', '五月初银行假日', '5月初めの祝日'], spring: ['Spring bank holiday', '春季銀行假日', '春季银行假日', '春の祝日'], summer: ['Summer bank holiday', '夏季銀行假日', '夏季银行假日', '夏の祝日'], sub: ['Bank holiday (substitute day)', '銀行假日（補假）', '银行假日（补假）', '振替の祝日'], mlk: ['Martin Luther King Jr. Day', '馬丁路德金恩日', '马丁·路德·金日', 'キング牧師記念日'], pres: ['Presidents’ Day', '總統日', '总统日', '大統領の日'], mem: ['Memorial Day', '陣亡將士紀念日', '阵亡将士纪念日', '戦没将兵追悼記念日'], june: ['Juneteenth', '六月節', '六月节', 'ジューンティーンス'], ind: ['Independence Day', '獨立紀念日', '独立日', '独立記念日'], lab: ['Labor Day', '勞動節', '劳动节', 'レイバーデー'], col: ['Columbus Day', '哥倫布日', '哥伦布日', 'コロンブスデー'], vet: ['Veterans Day', '退伍軍人節', '退伍军人节', '退役軍人の日'], tg: ['Thanksgiving', '感恩節', '感恩节', '感謝祭'], obs: ['Federal holiday (observed)', '聯邦假日（補假）', '联邦假日（补假）', '連邦の祝日（振替）'],
   val: ['Valentine’s Day', '西洋情人節', '情人节', 'バレンタインデー'], white: ['White Day', '白色情人節', '白色情人节', 'ホワイトデー'], women: ['Women’s Day', '婦女節', '妇女节', '国際女性デー'], mother: ['Mother’s Day', '母親節', '母亲节', '母の日'], father: ['Father’s Day', '父親節', '父亲节', '父の日'], hal: ['Halloween', '萬聖夜', '万圣夜', 'ハロウィン'], xe: ['Christmas Eve', '平安夜', '平安夜', 'クリスマスイブ'], easter: ['Easter Sunday', '復活節', '复活节', 'イースター'], stp: ['St Patrick’s Day', '聖派翠克節', '圣帕特里克节', 'セントパトリックスデー'], guy: ['Bonfire Night', '篝火之夜', '篝火之夜', 'ガイ・フォークス・ナイト'], lantern: ['Lantern Festival', '元宵節', '元宵节', '元宵節'], qixi: ['Qixi Festival', '七夕', '七夕', '旧暦の七夕'], ghost: ['Ghost Festival', '中元節', '中元节', '中元節'], ws: ['Winter Solstice', '冬至', '冬至', '冬至'], hina: ['Hinamatsuri', '女兒節', '女儿节', 'ひな祭り'], tana: ['Tanabata', '七夕', '七夕', '七夕'], shichi: ['Shichi-Go-San', '七五三', '七五三', '七五三'], work: ['Working day', '補班', '调休上班', '振替出勤日'],
+  aus: ['Australia Day', '澳洲國慶日', '澳大利亚国庆日', 'オーストラリア・デー'], anzac: ['Anzac Day', '澳紐軍團日', '澳新军团日', 'アンザック・デー'], kb: ['King’s Birthday', '英王誕辰日', '英王诞辰日', '国王誕生日'], kbs: ['King’s Birthday (most states)', '英王誕辰日（多數州）', '英王诞辰日（多数州）', '国王誕生日（多くの州）'], ny2: ['Day after New Year’s Day', '元旦翌日', '元旦翌日', '元日の翌日'], wait: ['Waitangi Day', '懷唐伊日', '怀唐伊日', 'ワイタンギ・デー'], mata: ['Matariki', '瑪塔里基（毛利新年）', '玛塔里基（毛利新年）', 'マタリキ'],
+  seol: ['Seollal', '韓國春節', '韩国春节', 'ソルラル（旧正月）'], sam: ['March 1st Movement Day', '三一節', '三一节', '三一節'], hyun: ['Memorial Day', '顯忠日', '显忠日', '顕忠日'], kcon: ['Constitution Day', '制憲節', '制宪节', '制憲節'], lib: ['Liberation Day', '光復節', '光复节', '光復節'], chu: ['Chuseok', '秋夕（韓國中秋）', '秋夕（韩国中秋）', '秋夕（チュソク）'], gae: ['National Foundation Day', '開天節', '开天节', '開天節'], hang: ['Hangeul Day', '韓文日', '韩文日', 'ハングルの日'], parents: ['Parents’ Day', '父母節', '父母节', '父母の日'],
+  eid: ['Eid al-Fitr', '開齋節', '开斋节', 'イード・アル＝フィトル'], adha: ['Eid al-Adha', '宰牲節', '宰牲节', 'イード・アル＝アドハー'], vesak: ['Vesak Day', '衛塞節（佛誕）', '卫塞节（佛诞）', 'ウェーサーカ祭（仏誕節）'], deep: ['Deepavali', '屠妖節（排燈節）', '屠妖节（排灯节）', 'ディーパバリ'], agong: ['Birthday of the Yang di-Pertuan Agong', '國家元首誕辰', '国家元首诞辰', '国王誕生日'], mday: ['Malaysia Day', '馬來西亞日', '马来西亚日', 'マレーシア・デー'], muh: ['Islamic New Year', '伊斯蘭新年', '伊斯兰新年', 'イスラム暦新年'], mawl: ['Prophet Muhammad’s Birthday', '先知穆罕默德誕辰', '先知穆罕默德诞辰', 'ムハンマド生誕祭'],
+  isra: ['Isra and Mi’raj', '穆罕默德登霄節', '穆罕默德登霄节', 'ムハンマド昇天祭'], cuti: ['Collective leave', '共同休假日', '共同休假日', '政令指定休日'], nyepi: ['Nyepi (Balinese New Year)', '寧靜日（峇里新年）', '宁静日（巴厘新年）', 'ニュピ（バリ・ヒンドゥー暦新年）'], asc: ['Ascension Day', '耶穌升天節', '耶稣升天节', 'キリスト昇天祭'], panc: ['Pancasila Day', '建國五項原則日', '建国五项原则日', 'パンチャシラの日'],
+  makha: ['Makha Bucha', '萬佛節', '万佛节', 'マーカブーチャ（万仏節）'], chak: ['Chakri Day', '卻克里王朝紀念日', '却克里王朝纪念日', 'チャクリー王朝記念日'], song: ['Songkran', '潑水節', '泼水节', 'ソンクラーン'], coro: ['Coronation Day', '泰王加冕紀念日', '泰王加冕纪念日', '国王戴冠記念日'], thq: ['Queen Suthida’s Birthday', '泰國王后誕辰', '泰国王后诞辰', '王妃誕生日'], thk: ['King Vajiralongkorn’s Birthday', '泰王誕辰', '泰王诞辰', '国王誕生日'], asan: ['Asahna Bucha', '三寶佛節', '三宝佛节', 'アサーンハブーチャ（三宝節）'], thm: ['Mother’s Day (Queen Mother’s Birthday)', '母親節（王太后誕辰）', '母亲节（王太后诞辰）', '母の日（王太后誕生日）'], bhum: ['King Bhumibol Memorial Day', '蒲美蓬國王紀念日', '普密蓬国王纪念日', 'プミポン前国王記念日'], chula: ['Chulalongkorn Day', '朱拉隆功紀念日', '朱拉隆功纪念日', 'チュラロンコン大王記念日'], thf: ['Father’s Day (King Bhumibol’s Birthday)', '父親節（蒲美蓬國王誕辰）', '父亲节（普密蓬国王诞辰）', '父の日（プミポン前国王誕生日）'], nye: ['New Year’s Eve', '跨年夜', '跨年夜', '大晦日'],
+  thc: ['Constitution Day', '泰國憲法日', '泰国宪法日', '憲法記念日'], tet: ['Tết', '越南春節', '越南春节', 'テト（旧正月）'], hung: ['Hùng Kings’ Festival', '雄王祭祖日', '雄王祭祖日', 'フン王の命日'], reun: ['Reunification Day', '越南統一日', '越南统一日', '南部解放記念日'], inv: ['War Invalids and Martyrs Day', '傷兵烈士節', '伤兵烈士节', '戦傷病兵・烈士の日'], vcul: ['Vietnam Culture Day', '越南文化日', '越南文化日', 'ベトナム文化の日'], vnw: ['Vietnamese Women’s Day', '越南婦女節', '越南妇女节', 'ベトナム女性の日'],
+  vic: ['Victoria Day', '維多利亞日', '维多利亚日', 'ビクトリア・デー'], canada: ['Canada Day', '加拿大國慶日', '加拿大国庆日', 'カナダ・デー'], truth: ['Truth and Reconciliation Day', '真相與和解日', '真相与和解日', '真実と和解の日'], rem: ['Remembrance Day', '國殤紀念日', '国殇纪念日', 'リメンブランス・デー'], fam: ['Family Day (most provinces)', '家庭日（多數省）', '家庭日（多数省）', 'ファミリー・デー（多くの州）'], civ: ['Civic Holiday (most provinces)', '公民日（多數省）', '公民日（多数省）', 'シビック・ホリデー（多くの州）'],
+  whit: ['Whit Monday', '聖靈降臨節星期一', '圣灵降临节星期一', '聖霊降臨祭の月曜日'], unity: ['German Unity Day', '德國統一日', '德国统一日', 'ドイツ統一の日'], x2: ['Second Day of Christmas', '聖誕節第二天', '圣诞节第二天', 'クリスマス第2日'], ve: ['Victory in Europe Day', '二戰勝利紀念日', '二战胜利纪念日', '戦勝記念日'], bast: ['Bastille Day', '法國國慶日', '法国国庆日', 'フランス革命記念日'], assum: ['Assumption Day', '聖母升天節', '圣母升天节', '聖母被昇天祭'], saints: ['All Saints’ Day', '諸聖節', '诸圣节', '諸聖人の日'], armi: ['Armistice Day', '一戰停戰紀念日', '一战停战纪念日', '休戦記念日'],
 };
 export const holidayName = (n, lang) => (NAME[n] || [n])[['en', 'zh-TW', 'zh-CN', 'ja'].indexOf(lang)] || NAME[n]?.[0] || n;
 
@@ -28,14 +45,17 @@ export function easter(y) { const a = y % 19, b = Math.floor(y / 100), c = y % 1
 const MOON = [['cny', 1, 1], ['lantern', 1, 15], ['db', 5, 5], ['qixi', 7, 7], ['ghost', 7, 15], ['ma', 8, 15], ['cy', 9, 9]];
 function festivals(r, y) {
   const E = easter(y), sun = (m, n) => nth(y, m, 0, n), L = [[at(y, 2, 14), 'val']], add = (d, n) => L.push([d, n]);
-  if (r === 'GB') add(addDays(E, -21), 'mother'); else add(sun(5, 2), 'mother');
-  add(r === 'TW' ? at(y, 8, 8) : sun(6, 3), 'father'); if (r !== 'CN') { add(at(y, 12, 24), 'xe'); add(at(y, 12, 25), 'xmas'); } if (['US', 'GB', 'JP', 'HK'].includes(r)) add(at(y, 10, 31), 'hal');
-  if (['US', 'GB'].includes(r)) { add(E, 'easter'); add(at(y, 3, 17), 'stp'); } if (r === 'GB') { add(at(y, 11, 5), 'guy'); add(at(y, 12, 26), 'box'); }
+  // 母親節、父親節各地不同天;泰國的算在國定假日,越南和韓國沒有這兩個節
+  if (r === 'GB') add(addDays(E, -21), 'mother'); else if (r === 'FR') { const d = addDays(nth(y, 6, 0, 1), -7); add(d === addDays(E, 49) ? addDays(d, 7) : d, 'mother'); } else if (r === 'ID') add(at(y, 12, 22), 'mother'); else if (!['TH', 'VN', 'KR'].includes(r)) add(sun(5, 2), 'mother');
+  if (r === 'TW') add(at(y, 8, 8), 'father'); else if (r === 'AU' || r === 'NZ') add(sun(9, 1), 'father'); else if (r === 'DE') add(addDays(E, 39), 'father'); else if (r === 'ID') add(at(y, 11, 12), 'father'); else if (!['TH', 'VN', 'KR'].includes(r)) add(sun(6, 3), 'father');
+  if (r === 'KR') { add(at(y, 3, 14), 'white'); add(at(y, 5, 8), 'parents'); } if (r === 'VN') { add(at(y, 3, 8), 'women'); add(at(y, 10, 20), 'vnw'); add(at(y, 11, 20), 'teacher'); } if (r === 'AU') add(nth(y, 6, 1, 2), 'kbs'); if (r === 'CA') { add(nth(y, 2, 1, 3), 'fam'); add(nth(y, 8, 1, 1), 'civ'); } if (r !== 'CN') { add(at(y, 12, 24), 'xe'); add(at(y, 12, 25), 'xmas'); } if (['US', 'GB', 'JP', 'HK', 'CA', 'AU', 'NZ'].includes(r)) add(at(y, 10, 31), 'hal');
+  if (['US', 'GB', 'CA', 'AU', 'NZ', 'DE', 'FR'].includes(r)) add(E, 'easter'); if (['US', 'GB'].includes(r)) add(at(y, 3, 17), 'stp'); if (r === 'GB') { add(at(y, 11, 5), 'guy'); add(at(y, 12, 26), 'box'); }
   if (r === 'JP') { add(at(y, 3, 3), 'hina'); add(at(y, 3, 14), 'white'); add(at(y, 7, 7), 'tana'); add(at(y, 11, 15), 'shichi'); }
   if (r === 'TW' || r === 'CN') add(at(y, 3, 8), 'women'); if (r === 'CN') { add(at(y, 6, 1), 'child'); add(at(y, 9, 10), 'teacher'); }
-  if (['TW', 'CN', 'HK'].includes(r)) {
-    for (let d = at(y, 1, 15); d < at(y, 11, 20); d = addDays(d, 1)) { const x = lunar(d); if (!x) break; for (const [n, m, dd] of MOON) if (!x.leap && x.m === m && x.d === dd) { add(d, n); if (n === 'cny') add(addDays(d, -1), 'eve'); } }
-    add(at(y, 12, Math.floor(y % 100 * .2422 + 21.94) - Math.floor(y % 100 / 4) - (y === 2021)), 'ws');
+  const moon = { SG: ['cny', 'lantern', 'db', 'ma'], MY: ['cny', 'lantern', 'db', 'ma'], VN: ['lantern', 'ma'] }[r] || (['TW', 'CN', 'HK'].includes(r) && MOON.map(x => x[0]));
+  if (moon) {
+    for (let d = at(y, 1, 15); d < at(y, 11, 20); d = addDays(d, 1)) { const x = lunar(d); if (!x) break; for (const [n, m, dd] of MOON) if (moon.includes(n) && !x.leap && x.m === m && x.d === dd) { add(d, n); if (n === 'cny') add(addDays(d, -1), 'eve'); } }
+    if (moon.length > 4) add(at(y, 12, Math.floor(y % 100 * .2422 + 21.94) - Math.floor(y % 100 / 4) - (y === 2021)), 'ws');
   }
   return L;
 }
@@ -43,12 +63,19 @@ function federal(y) {
   const L = [[at(y, 1, 1), 'ny'], [nth(y, 1, 1, 3), 'mlk'], [nth(y, 2, 1, 3), 'pres'], [lastMon(y, 5), 'mem'], [at(y, 6, 19), 'june'], [at(y, 7, 4), 'ind'], [nth(y, 9, 1, 1), 'lab'], [nth(y, 10, 1, 2), 'col'], [at(y, 11, 11), 'vet'], [nth(y, 11, 4, 4), 'tg'], [at(y, 12, 25), 'xmas']];
   for (const [d] of [...L, [at(y + 1, 1, 1)]]) { const w = day(d).getDay(), o = w === 6 ? addDays(d, -1) : w === 0 ? addDays(d, 1) : ''; if (o.startsWith(y)) L.push([o, 'obs']); } return L;
 }
-/** 有官方放假日期的年份。美國照規則算,每年都有。 */
-export const years = r => r === 'US' ? [] : Object.keys(DAYS[r] || {});
+/** 照規則算的全國假日,不用每年更新。 */
+const RULE = {
+  US: federal,
+  CA: y => { const v = day(at(y, 5, 24)); return [[at(y, 1, 1), 'ny'], [addDays(easter(y), -2), 'gf'], [at(y, 5, 24 - (v.getDay() + 6) % 7), 'vic'], [at(y, 7, 1), 'canada'], [nth(y, 9, 1, 1), 'lab'], [at(y, 9, 30), 'truth'], [nth(y, 10, 1, 2), 'tg'], [at(y, 11, 11), 'rem'], [at(y, 12, 25), 'xmas'], [at(y, 12, 26), 'box']]; },
+  DE: y => { const E = easter(y); return [[at(y, 1, 1), 'ny'], [addDays(E, -2), 'gf'], [addDays(E, 1), 'em'], [at(y, 5, 1), 'labor'], [addDays(E, 39), 'asc'], [addDays(E, 50), 'whit'], [at(y, 10, 3), 'unity'], [at(y, 12, 25), 'xmas'], [at(y, 12, 26), 'x2']]; },
+  FR: y => { const E = easter(y); return [[at(y, 1, 1), 'ny'], [addDays(E, 1), 'em'], [at(y, 5, 1), 'labor'], [at(y, 5, 8), 've'], [addDays(E, 39), 'asc'], [addDays(E, 50), 'whit'], [at(y, 7, 14), 'bast'], [at(y, 8, 15), 'assum'], [at(y, 11, 1), 'saints'], [at(y, 11, 11), 'armi'], [at(y, 12, 25), 'xmas']]; },
+};
+/** 有官方放假日期的年份。照規則算的每年都有。 */
+export const years = r => RULE[r] ? [] : Object.keys(DAYS[r] || {});
 const memo = new Map();
 function year(r, y) {
   const k = r + y; if (memo.has(k)) return memo.get(k); const M = {}, add = (d, n, off) => { const L = M[d] ||= []; if (!L.some(x => x.n === n)) L.push({ n, off }); };
-  if (r === 'US') for (const [d, n] of federal(y)) add(d, n, 1);
+  for (const [d, n] of RULE[r]?.(y) || []) add(d, n, 1);
   for (const s of (DAYS[r]?.[y] || '').split(' ').filter(Boolean)) { const f = x => at(y, +x.slice(0, 2), +x.slice(2)); if (s[0] === '-') { add(f(s.slice(1)), 'work', -1); continue; } const [a, n] = s.split(':'), [p, q = p] = a.split('-'); for (let d = f(p); d <= f(q); d = addDays(d, 1)) add(d, n, 1); }
   for (const [d, n] of festivals(r, y)) add(d, n, 0); memo.set(k, M); return M;
 }

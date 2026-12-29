@@ -13,7 +13,8 @@
 - **語音和打字輸入**：「明天下午三點開會，四點去銀行」會排成兩件事，「午餐 120」會記成一筆帳。
 - **今天、週、月、年**：時間表、期限、重複、習慣。左右滑或按方向鍵翻頁。
 - **自選功能**：第一次打開時選要用的頁面，之後按左邊的「＋」增減，列表大小會跟著調整。
-- **節日**：選國家或地區（台灣、中國大陸、香港、日本、美國、英國），月曆和今天頁會標出國定假日、補假、調休上班日和節日。可以關掉。
+- **節日**：17 個國家和地區：台灣、中國大陸、香港、日本、韓國、新加坡、馬來西亞、印尼、泰國、越南、澳洲、紐西蘭、美國、加拿大、英國、德國、法國。月曆和今天頁會標出國定假日、補假、調休上班日和節日。可以關掉。
+- **時區**：預設跟著裝置，並列出同時區的國家讓你選。也可以選城市，或全世界任何一個時區。換時區時，可以選擇還沒到的行程要不要照時差換算。
 - **重要日子**：生日、紀念日、重要計劃，可以寫地點和備註，每年重複可選國曆或農曆。通知打開時，前一天和當天會提醒。
 - **記帳**：手動輸入、自動分類、每月預算、手機條碼、匯入財政部發票 CSV。
 - **專注模式**：自己輸入要做的事，或選現有的待辦，選好顏色，再選倒數或往上計時。全螢幕顯示正在做的事、時間、幾點開始和結束，可以暫停。
@@ -31,6 +32,7 @@
 
 ## 新功能
 
+- **0.11.0**：多 11 個國家的節日。時區會自動判斷，可以選城市，搬家或出國時可以換算還沒到的行程。
 - **0.10.0**：AI 改成在自己電腦上執行的開源模型，拿掉要付費金鑰的 AI 服務，裝置上存過的金鑰會一起刪除。加上週、月、年總結、可以換月份的心情月曆、兩欄的設定頁。修好目標年份被擋住。
 - **0.9.1**：同步的欄位寫明要填什麼。
 - **0.9.0**：六個地區的國定假日和節日、可以寫地點和備註的重要日子、農曆生日。
@@ -123,8 +125,10 @@ Windows 可以雙擊 `start.cmd`。
 ## 節日資料
 
 台灣、中國大陸、香港、日本的放假日期有 2026、2027 年，英國到 2029 年，照政府公布的日期；美國照聯邦假日規則計算。之後的年份只有節日，等官方公布再加。農曆照香港天文台的對照表，範圍是 1930 到 2060 年。公司的放假日可能不同。
+韓國、新加坡、馬來西亞、印尼、泰國、越南、澳洲、紐西蘭有 2026、2027 年，只列全國放假的日子；加拿大（聯邦）、德國、法國照規則計算。各州、各省自己的假日沒有列，伊斯蘭節日可能差一天。
 
-來源：[行政院人事行政總處](https://www.dgpa.gov.tw/)、[中國政府網](https://www.gov.cn/)、[香港政府 1823](https://www.1823.gov.hk/)、[日本內閣府](https://www8.cao.go.jp/chosei/shukujitsu/gaiyou.html)、[GOV.UK](https://www.gov.uk/bank-holidays)、[OPM](https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/)、[香港天文台](https://www.hko.gov.hk/tc/gts/time/conversion.htm)。
+
+來源：[行政院人事行政總處](https://www.dgpa.gov.tw/)、[中國政府網](https://www.gov.cn/)、[香港政府 1823](https://www.1823.gov.hk/)、[日本內閣府](https://www8.cao.go.jp/chosei/shukujitsu/gaiyou.html)、[GOV.UK](https://www.gov.uk/bank-holidays)、[OPM](https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/)、[香港天文台](https://www.hko.gov.hk/tc/gts/time/conversion.htm)。、[MOM](https://mom.gov.sg/newsroom/press-releases/2026/0618-public-holidays-for-2027)、[Setneg](https://setneg.go.id/baca/index/inilah_skb_3_menteri_libur_nasional_dan_cuti_bersama_2027)、[Lâm Đồng](https://baolamdong.vn/lich-nghi-tet-duong-lich-tet-am-lich-va-cac-ngay-nghi-le-nam-2027-cho-can-bo-cong-chuc-vien-chuc-va-nguoi-lao-dong-481218.html)、[HRO](https://www.humanresourcesonline.net/malaysia-s-2027-public-holidays-full-list-of-federal-and-state-holidays)、[KB](https://kbthink.com/life/daily/2027-calendar-holidays.html)、[Office Holidays](https://www.officeholidays.com/)
 
 ## 資料去向
 
