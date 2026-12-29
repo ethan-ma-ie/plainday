@@ -61,6 +61,21 @@ On Windows you can double-click `start.cmd`.
 
 **Online**: fork this repository, open **Settings → Pages** and set **Source** to **GitHub Actions**. Each push to `main` is tested, then published. Computer status needs `server.js`. Sites under the same `username.github.io` address share browser storage.
 
+## Backup
+
+Your plan is stored in the browser. Clearing browser data deletes it.
+
+| Device | How |
+| --- | --- |
+| Computer (Chrome, Edge) | Settings → Backup → Choose folder. Do this once; later changes are saved automatically |
+| iPhone | Settings → Backup → Back up now, then “Save to Files” in the share menu |
+| Android, other desktop browsers | Settings → Backup → Back up now. The file is saved in Downloads |
+| Automatic backup on a phone | Connect GitHub under Settings → Sync |
+
+- **Backed up**: tasks, events, habits, projects, goals, SWOT, journal, mood, notes, spending, budget, invoice barcode, AI chats.
+- **Not backed up**: photos, AI settings and keys, GitHub token, sync password, and look, language and notification settings.
+- Backup files are not encrypted.
+
 ## Where data goes
 
 | Data | Location |

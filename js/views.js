@@ -45,11 +45,19 @@ export const bar = p => `<div class="pg" role="img" aria-label="${num(p)}%"><i s
 const save = (id, f, v, ph, tag = 'textarea', label = '') => `<${tag} id="${esc(id)}-${f}" data-save="${esc(id)}" data-f="${f}" aria-label="${esc(label || ph)}" placeholder="${esc(ph)}" ${tag === 'input' ? `value="${esc(v)}">` : `>${esc(v)}</textarea>`}`;
 const dueText = d => { const n = gap(d); return n > 1 ? t('dueIn', { n }) : n === 1 ? t('dueTomorrow') : n === 0 ? t('dueToday') : t('dueLate', { n: -n }); };
 /** 分段切換。底下那塊會滑到選到的那一格。 */
+const bkLists = () => `<div class="bk2"><div><h3>${t('bkIn')}</h3><p class="mute">${t('bkInL')}</p></div><div><h3>${t('bkOut')}</h3><p class="mute">${t('bkOutL')}</p></div></div><p class="mute" style="margin-top:14px">${t('bkPlain')}</p>`;
+const bkAuto = () => { const { s, name, at } = auto.status; return { off: t('bkTip'), ok: t('bkAt', { f: esc(name), ago: ago(at) }), ask: t('bkAsk'), err: t('bkErr'), bad: t('bkBad') }[s]; };
+const bkPick = () => { const s = auto.status.s; return (s === 'ask' ? btn('bkAllow', t('bkAllow'), '', 'ink') : '') + btn('bkPick', t(s === 'off' ? 'bkPick' : 'bkChange'), '', s === 'off' ? 'ink' : ''); };
 const bkHtml = () => {
-  if (!auto.can()) return ''; const { s, name, at } = auto.status, f = esc(name);
-  const line = { off: t('bkTip'), ok: t('bkAt', { f, ago: ago(at) }), ask: t('bkAsk'), err: t('bkErr'), bad: t('bkBad') }[s];
-  return `<h3 style="margin-top:22px">${t('bk')}</h3><p class="mute">${line}</p><div class="row" style="margin-top:8px">${s === 'ask' ? btn('bkAllow', t('bkAllow')) : ''}${btn('bkPick', t(s === 'off' ? 'bkPick' : 'bkChange'))}${s === 'off' ? '' : btn('bkStop', t('stop'))}</div>`;
+  const at = LS.get('bkMan', 0), pc = auto.can(), now = btn('backup', t(pc ? 'backup' : 'bkNow'), '', pc ? '' : 'ink');
+  return `<section><h2>${t('bkTitle')}</h2>${pc ? `<h3 style="margin-top:10px">${t('bk')}</h3><p class="mute">${bkAuto()}</p><div class="row" style="margin-top:8px">${bkPick()}${auto.status.s === 'off' ? '' : btn('bkStop', t('stop'))}</div><h3 style="margin-top:22px">${t('bkHand')}</h3>` : ''}<p class="mute">${at ? t('bkLast', { ago: ago(at) }) : t('bkNever')}</p><div class="row" style="margin-top:8px">${now}${btn('restore', t('restore'))}${btn('bkGuide', t('bkHow'))}</div>${bkLists()}</section>`;
 };
+/** 備份教學:依照裝置顯示步驟。 */
+export const bkGuide = () => {
+  const pc = auto.can(), kind = pc ? 'pc' : auto.device() === 'ios' ? 'ios' : auto.device() === 'android' ? 'and' : 'web';
+  return `<div class="f"><h2>${t('bkHow')}</h2><ol>${[1, 2, 3].map(i => `<li>${t('bk_' + kind + i)}</li>`).join('')}</ol><h3>${t('bkBack')}</h3><p class="mute">${t(pc ? 'bkBackPc' : 'bkBackHand')}</p>${pc ? '' : `<h3>${t('bkWant')}</h3><p class="mute">${t('bkWantL')}</p>`}${bkLists()}<div class="row sp"><div></div><div class="row">${btn('close', t('done'))}${pc ? bkPick() : btn('backup', t('bkNow'), '', 'ink')}</div></div></div>`;
+};
+const bkCard = () => { const n = auto.need(!!cfg()); return n ? `<div class="bkc"><p>${n === 'paused' ? bkAuto() : n === 'old' ? t('bkLast', { ago: ago(LS.get('bkMan', 0)) }) : t(auto.can() ? 'bkNeedPc' : 'bkNeed')}</p><div class="row">${btn('bkGuide', t('bkHow'), '', 'ink')}${btn('bkLater', t('bkLater'))}</div></div>` : ''; };
 /** 使用者選了要不要跳通知。還沒選過時,以前允許過通知的人算開。 */
 export const alerts = () => !!LS.get('alert', globalThis.Notification?.permission === 'granted' ? 1 : 0);
 export const seg = (act, items, on) => `<div class="seg" data-k="${act}" style="--c:${items.length};--n:${Math.max(0, items.findIndex(x => x[0] === on))}"><i></i>${items.map(([k, label]) => `<button type="button" data-a="${act}" data-m="${k}" aria-pressed="${k === on}">${label}</button>`).join('')}</div>`;
@@ -73,7 +81,7 @@ V.today = () => {
 ${pics() ? doodle(NAMES[(doy * 7 + y) % NAMES.length], 'mid dayart') : ''}<div class="row">${ico('day', 'l', t('prevDay'), 'data-n="-1"')}${d === now ? '' : btn('day', t('backToday'), 'data-n="0"')}${ico('day', 'r', t('nextDay'), 'data-n="1"')}</div></div>
 <div class="yr">${seq(12, i => `<button data-a="month" data-d="${y}-${pad(i + 1)}-01" aria-label="${fmt(`${y}-${pad(i + 1)}-01`, { month: 'long' })}"><i style="--w:${i < m0 ? 100 : i > m0 ? 0 : Math.round(100 * +d.slice(8) / dim)}%"></i>${i + 1}</button>`).join('')}</div>
 ${g || q ? `<div class="say">${g ? `<p><b>${esc(g.t)}</b> <span class="mute">${num(g.pct)}%</span></p>` : ''}${q ? `<p class="mute">${esc(q.t)}</p>` : ''}</div>` : ''}
-<div class="quick">${mine().includes('focus') ? `<a class="btn" href="#focus">${I.timer}${t('focus')}</a>` : ''}${mine().includes('money') ? btn('snew', I.coin + t('newSpend')) : ''}${mine().includes('money') && cur() === 'TWD' ? btn('carrier', I.code + t('carrier')) : ''}</div></header>
+<div class="quick">${mine().includes('focus') ? `<a class="btn" href="#focus">${I.timer}${t('focus')}</a>` : ''}${mine().includes('money') ? btn('snew', I.coin + t('newSpend')) : ''}${mine().includes('money') && cur() === 'TWD' ? btn('carrier', I.code + t('carrier')) : ''}</div>${d === now ? bkCard() : ''}</header>
 <div class="two"><div><section><div class="row sp"><h2>${t('tasks')}</h2><small>${list.length ? t('doneOf', { a: list.filter(x => isDone(x, d)).length, b: list.length }) : ''}</small></div>
 ${list.map(x => taskRow(x, d)).join('') || (fresh ? `<p class="none">${t('firstRun')}</p><div class="try">${['try1', 'try2', 'try3'].map(k => `<button data-a="try" data-k="${k}">${t(k)}</button>`).join('')}</div>` : none(t('noTasks'), 'sun'))}
 ${adder('task', 'nt', t('taskPh'))}</section>
@@ -174,7 +182,7 @@ ${P.local || a.kind === 'custom' ? `<label>${t('address')}<input id="a-b" type="
 <section><h2>${t('voice')}</h2><p>${t(voice.can() ? 'voiceOn' : 'voiceKbd')}</p></section>
 <section><h2>${t('remind')}</h2><p class="mute">${t('remindTip')}</p><div class="opt"><span>${t('alert')}</span>${seg('alert', [[1, t('on')], [0, t('off')]], alerts() ? 1 : 0)}</div><div class="row" style="margin-top:12px">${btn('ics', t('icsAll'))}</div></section>
 ${ui.install ? `<section><h2>${t('install')}</h2><div class="row">${btn('install', t('installNow'))}</div></section>` : `<section><h2>${t('install')}</h2><p class="mute">${t('installTip')}</p></section>`}
-<section><h2>${t('data')}</h2><p class="mute">${t('dataTip')}</p><div class="row" style="margin-top:8px">${btn('backup', t('backup'))}${btn('restore', t('restore'))}${btn('wipe', t('wipe'))}</div>${bkHtml()}</section>`;
+${bkHtml()}<section><h2>${t('data')}</h2><div class="row" style="margin-top:8px">${btn('wipe', t('wipe'))}</div></section>`;
 };
 V.more = () => `<header class="row sp"><h1>${t('more')}</h1>${pics() ? doodle('whale', 'mid') : ''}</header><div class="tiles">${shown().slice(1).filter((x, i, L) => i > 1 || i === L.length - 1).map(([h, k, i]) => `<a href="#${h}">${I[i]}<span>${t(k)}</span></a>`).join('')}</div><p style="margin-top:16px">${btn('menu', I.plus + t('menuAdd'))}</p><p class="mute" style="margin-top:16px">${esc(ui.state)}</p>`;
 

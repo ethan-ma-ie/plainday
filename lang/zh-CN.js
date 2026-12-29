@@ -56,5 +56,7 @@ export default {
   pg_goals: '年度目标、愿景板', pg_journal: '心情、每日三省', pg_notes: '笔记本、金句', pg_assistant: 'AI 对话', pg_computer: '电脑状态、token', item: '项目',
   look_purple: '淡紫色', look_custom: '自定义', colorCode: '色号', badHex: '色号错误，例如 #efe9fc',
   alert: '弹出通知', alertBlocked: '浏览器拦截了通知，请到浏览器的网站设置改成允许。', alertNone: '这个浏览器不能弹出通知。iPhone 请先添加到主屏幕。',
-  bk: '自动备份', bkTip: '选一个文件夹，计划有改动就自动存档。照片不会备份。', bkPick: '选择文件夹', bkChange: '更换文件夹', bkAt: '已存到“{f}”，{ago}', bkAsk: '自动备份已暂停，需要重新允许访问文件夹。', bkAllow: '重新允许', bkErr: '无法写入文件夹，请重新选择。', bkBad: '文件夹里的 Plainday-backup.json 无法读取，请换一个文件夹。', bkOn: '已开始自动备份',
+  bk: '自动备份', bkTip: '还没打开。选一个文件夹后，计划有改动就自动存档。', bkPick: '选择文件夹', bkChange: '更换文件夹', bkAt: '已存到“{f}”，{ago}', bkAsk: '自动备份已暂停，需要重新允许访问文件夹。', bkAllow: '重新允许', bkErr: '无法写入文件夹，请重新选择。', bkBad: '文件夹里的 Plainday-backup.json 无法读取，请换一个文件夹。', bkOn: '已开始自动备份',
+  bkTitle: '备份', bkHand: '手动备份', bkNow: '立即备份', bkNever: '还没有手动备份过。', bkLast: '上次手动备份：{ago}', bkMade: '已做好备份文件', bkHow: '备份教程', bkIn: '有备份', bkInL: '待办、行程、习惯、项目、目标、SWOT、日记、心情、笔记、账目、预算、手机条码、AI 对话', bkOut: '没有备份', bkOutL: '照片、AI 设置和密钥、GitHub token、同步密码、外观、语言和通知设置', bkBack: '读回计划', bkBackPc: '清除浏览器数据后，到“设置 → 备份”重选同一个文件夹。', bkBackHand: '到“设置 → 备份 → 导入备份”，选之前的备份文件。', bkWant: '自动备份', bkWantL: '手机不能自动存到文件夹。到“设置 → 同步”连接 GitHub，计划会自动加密上传。', bkNeed: '计划只存在这个浏览器，还没有备份。', bkNeedPc: '自动备份还没打开，要先选一个文件夹。', bkLater: '7 天后再提醒', bk_ios1: '按“立即备份”。', bk_ios2: '在分享菜单选“存储到‘文件’”。', bk_ios3: '选“iCloud 云盘”，按“存储”。', bk_and1: '按“立即备份”。', bk_and2: '文件会存到手机的“下载”文件夹。', bk_and3: '打开“文件”App，把文件分享到云盘，或传到电脑。', bk_web1: '按“立即备份”。', bk_web2: '文件会存到“下载”文件夹。', bk_web3: '把文件放到U盘或云盘。', bk_pc1: '按“选择文件夹”。', bk_pc2: '选一个文件夹，例如在“文档”里新建的 Plainday 文件夹。', bk_pc3: '浏览器询问时按允许。之后有改动就自动存档。',
+  bkPlain: '备份文件没有加密，拿到文件的人看得到内容。',
 };

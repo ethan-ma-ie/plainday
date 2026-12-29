@@ -152,3 +152,6 @@ p:empty,small:empty{display:none}
 .sw-white{background:#fff}.sw-gray{background:#242424}.sw-black{background:#000}.sw-purple{background:#efe9fc}.sw-auto{background:linear-gradient(90deg,#fff 50%,#242424 50%)}.sw-custom{background:conic-gradient(#f9d3d8,#fbe8ae,#cfecd6,#cfe4f8,#e3d5fb,#f9d3d8)}
 .hue{display:flex;gap:10px;max-width:300px;margin-top:14px}.hue input[type=color]{width:64px;flex:none;height:48px;padding:5px;cursor:pointer}.hue #hex{flex:1;min-width:0;font-size:16px}
 :lang(ja) body{font-family:-apple-system,"Segoe UI","Hiragino Sans","Yu Gothic UI","Noto Sans JP",Meiryo,system-ui,sans-serif}
+
+/* ---------- 備份 ---------- */
+.bk2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px 28px;max-width:640px;margin-top:22px}.bk2 h3{font-size:15px;margin-bottom:2px}.bkc{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 18px;background:var(--soft);border-radius:16px;padding:12px 16px;margin-top:18px}.bkc p{flex:1 1 240px}.bkc .btn:not(.ink){background:var(--bg)}

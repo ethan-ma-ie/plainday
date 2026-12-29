@@ -56,5 +56,7 @@ export default {
   pg_goals: '年度目標、願景板', pg_journal: '心情、每日三省', pg_notes: '筆記本、金句', pg_assistant: 'AI 對話', pg_computer: '電腦狀態、token', item: '項目',
   look_purple: '淡紫色', look_custom: '自訂', colorCode: '色號', badHex: '色號錯誤，例如 #efe9fc',
   alert: '跳通知', alertBlocked: '瀏覽器擋住了通知，請到瀏覽器的網站設定改成允許。', alertNone: '這個瀏覽器不能跳通知。iPhone 請先加入主畫面。',
-  bk: '自動備份', bkTip: '選一個資料夾，計劃有改動就自動存檔。照片不會備份。', bkPick: '選擇資料夾', bkChange: '更換資料夾', bkAt: '已存到「{f}」，{ago}', bkAsk: '自動備份已暫停，需要重新允許存取資料夾。', bkAllow: '重新允許', bkErr: '無法寫入資料夾，請重新選擇。', bkBad: '資料夾裡的 Plainday-backup.json 無法讀取，請換一個資料夾。', bkOn: '已開始自動備份',
+  bk: '自動備份', bkTip: '還沒開啟。選一個資料夾後，計劃有改動就自動存檔。', bkPick: '選擇資料夾', bkChange: '更換資料夾', bkAt: '已存到「{f}」，{ago}', bkAsk: '自動備份已暫停，需要重新允許存取資料夾。', bkAllow: '重新允許', bkErr: '無法寫入資料夾，請重新選擇。', bkBad: '資料夾裡的 Plainday-backup.json 無法讀取，請換一個資料夾。', bkOn: '已開始自動備份',
+  bkTitle: '備份', bkHand: '手動備份', bkNow: '立即備份', bkNever: '還沒有手動備份過。', bkLast: '上次手動備份：{ago}', bkMade: '已做好備份檔', bkHow: '備份教學', bkIn: '有備份', bkInL: '待辦、行程、習慣、專案、目標、SWOT、日記、心情、筆記、記帳、預算、手機條碼、AI 對話', bkOut: '沒有備份', bkOutL: '照片、AI 設定和金鑰、GitHub token、同步密碼、外觀、語言和通知設定', bkBack: '讀回計劃', bkBackPc: '清除瀏覽器資料後，到「設定 → 備份」重選同一個資料夾。', bkBackHand: '到「設定 → 備份 → 匯入備份」，選之前的備份檔。', bkWant: '自動備份', bkWantL: '手機不能自動存到資料夾。到「設定 → 同步」連接 GitHub，計劃會自動加密上傳。', bkNeed: '計劃只存在這個瀏覽器，還沒有備份。', bkNeedPc: '自動備份還沒開，要先選一個資料夾。', bkLater: '7 天後再提醒', bk_ios1: '按「立即備份」。', bk_ios2: '在分享選單選「儲存到檔案」。', bk_ios3: '選「iCloud 雲碟」，按「儲存」。', bk_and1: '按「立即備份」。', bk_and2: '檔案會存到手機的「下載」資料夾。', bk_and3: '打開「檔案」App，把檔案分享到 Google 雲端硬碟，或傳到電腦。', bk_web1: '按「立即備份」。', bk_web2: '檔案會存到「下載」資料夾。', bk_web3: '把檔案放到隨身碟或雲端硬碟。', bk_pc1: '按「選擇資料夾」。', bk_pc2: '選一個資料夾，例如在「文件」裡新增的 Plainday 資料夾。', bk_pc3: '瀏覽器詢問時按允許。之後有改動就自動存檔。',
+  bkPlain: '備份檔沒有加密，拿到檔案的人看得到內容。',
 };
