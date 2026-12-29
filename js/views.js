@@ -9,6 +9,7 @@ import { googleUrl } from './calendar.js';
 import * as ai from './ai.js';
 import * as voice from './voice.js';
 import { cfg } from './sync.js';
+import * as auto from './autosave.js';
 
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 export const num = x => +x || 0, seq = (n, f) => Array.from({ length: n }, (_, i) => f(i));
@@ -44,6 +45,11 @@ export const bar = p => `<div class="pg" role="img" aria-label="${num(p)}%"><i s
 const save = (id, f, v, ph, tag = 'textarea', label = '') => `<${tag} id="${esc(id)}-${f}" data-save="${esc(id)}" data-f="${f}" aria-label="${esc(label || ph)}" placeholder="${esc(ph)}" ${tag === 'input' ? `value="${esc(v)}">` : `>${esc(v)}</textarea>`}`;
 const dueText = d => { const n = gap(d); return n > 1 ? t('dueIn', { n }) : n === 1 ? t('dueTomorrow') : n === 0 ? t('dueToday') : t('dueLate', { n: -n }); };
 /** 分段切換。底下那塊會滑到選到的那一格。 */
+const bkHtml = () => {
+  if (!auto.can()) return ''; const { s, name, at } = auto.status, f = esc(name);
+  const line = { off: t('bkTip'), ok: t('bkAt', { f, ago: ago(at) }), ask: t('bkAsk'), err: t('bkErr'), bad: t('bkBad') }[s];
+  return `<h3 style="margin-top:22px">${t('bk')}</h3><p class="mute">${line}</p><div class="row" style="margin-top:8px">${s === 'ask' ? btn('bkAllow', t('bkAllow')) : ''}${btn('bkPick', t(s === 'off' ? 'bkPick' : 'bkChange'))}${s === 'off' ? '' : btn('bkStop', t('stop'))}</div>`;
+};
 /** 使用者選了要不要跳通知。還沒選過時,以前允許過通知的人算開。 */
 export const alerts = () => !!LS.get('alert', globalThis.Notification?.permission === 'granted' ? 1 : 0);
 export const seg = (act, items, on) => `<div class="seg" data-k="${act}" style="--c:${items.length};--n:${Math.max(0, items.findIndex(x => x[0] === on))}"><i></i>${items.map(([k, label]) => `<button type="button" data-a="${act}" data-m="${k}" aria-pressed="${k === on}">${label}</button>`).join('')}</div>`;
@@ -168,7 +174,7 @@ ${P.local || a.kind === 'custom' ? `<label>${t('address')}<input id="a-b" type="
 <section><h2>${t('voice')}</h2><p>${t(voice.can() ? 'voiceOn' : 'voiceKbd')}</p></section>
 <section><h2>${t('remind')}</h2><p class="mute">${t('remindTip')}</p><div class="opt"><span>${t('alert')}</span>${seg('alert', [[1, t('on')], [0, t('off')]], alerts() ? 1 : 0)}</div><div class="row" style="margin-top:12px">${btn('ics', t('icsAll'))}</div></section>
 ${ui.install ? `<section><h2>${t('install')}</h2><div class="row">${btn('install', t('installNow'))}</div></section>` : `<section><h2>${t('install')}</h2><p class="mute">${t('installTip')}</p></section>`}
-<section><h2>${t('data')}</h2><p class="mute">${t('dataTip')}</p><div class="row" style="margin-top:8px">${btn('backup', t('backup'))}${btn('restore', t('restore'))}${btn('wipe', t('wipe'))}</div></section>`;
+<section><h2>${t('data')}</h2><p class="mute">${t('dataTip')}</p><div class="row" style="margin-top:8px">${btn('backup', t('backup'))}${btn('restore', t('restore'))}${btn('wipe', t('wipe'))}</div>${bkHtml()}</section>`;
 };
 V.more = () => `<header class="row sp"><h1>${t('more')}</h1>${pics() ? doodle('whale', 'mid') : ''}</header><div class="tiles">${shown().slice(1).filter((x, i, L) => i > 1 || i === L.length - 1).map(([h, k, i]) => `<a href="#${h}">${I[i]}<span>${t(k)}</span></a>`).join('')}</div><p style="margin-top:16px">${btn('menu', I.plus + t('menuAdd'))}</p><p class="mute" style="margin-top:16px">${esc(ui.state)}</p>`;
 

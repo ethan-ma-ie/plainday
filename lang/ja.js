@@ -42,4 +42,5 @@ export default {
   menuHello: '使う機能を選択', menuEdit: '機能の追加と削除', menuTip: '', menuAdd: '追加と削除', newSpend: '支出を記録', catAuto: '自動', pg_calendar: '週、月、年', pg_projects: 'ステップと期限', pg_money: '支出と予算', pg_focus: 'タイマー', pg_goals: '年間目標、ビジョンボード', pg_journal: '気分、振り返り', pg_notes: 'ノート、名言', pg_assistant: 'AIチャット', pg_computer: 'パソコンの状態、トークン', item: '項目',
   look_purple: 'ライラック', look_custom: 'カスタム', colorCode: 'カラーコード', badHex: 'カラーコードが違います。例：#efe9fc',
   alert: '通知', alertBlocked: 'ブラウザが通知をブロックしています。サイトの設定で許可してください。', alertNone: 'このブラウザでは通知を使えません。iPhoneでは先にホーム画面に追加してください。',
+  bk: '自動バックアップ', bkTip: 'フォルダーを選ぶと、計画の変更を自動で保存します。写真は含まれません。', bkPick: 'フォルダーを選ぶ', bkChange: 'フォルダーを変更', bkAt: '「{f}」に保存しました（{ago}）', bkAsk: '自動バックアップは停止中です。フォルダーへのアクセスをもう一度許可してください。', bkAllow: 'もう一度許可', bkErr: 'フォルダーに書き込めません。選び直してください。', bkBad: 'フォルダー内の Plainday-backup.json を読み取れません。別のフォルダーを選んでください。', bkOn: '自動バックアップを開始しました',
 };

@@ -19,6 +19,7 @@ I wanted a planner I could speak to, on both my phone and laptop, with to-dos, p
 - **Daily log**: mood, three questions, to-dos done, focus time, spending.
 - **Several AIs**: connect more than one, ask them all, and pick an answer.
 - **Looks**: white, gray, black, lilac, or any color code.
+- **Automatic backup**: in Chrome or Edge on a computer, choose a folder and every change is saved there. After clearing browser data, choose the same folder to load your plan again. Photos are not included.
 - **Notifications**: turn them on or off in Settings.
 
 ![Turning a page](docs/page-turn.jpg)

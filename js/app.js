@@ -13,6 +13,7 @@ import { spendForm, walletForm, carrierCard, invoiceForm, bookForm, book, inBook
 import * as ai from './ai.js';
 import * as voice from './voice.js';
 import * as sync from './sync.js';
+import * as auto from './autosave.js';
 import { ics } from './calendar.js';
 
 const $ = s => document.querySelector(s), main = $('#main'), cmd = $('#cmd'), dlg = $('#dlg'), cbar = $('#bar');
@@ -145,7 +146,8 @@ const A = {
   collect, look: e => { LS.set('look', e.m); applyLook(); render(true, true); }, pics: e => { LS.set('pics', +e.m); render(true, true); }, motion: e => { LS.set('motion', +e.m); render(true, true); }, lang: e => { LS.set('lang', e.m); setLang(e.m); words(); state(); render(true); }, ws: e => { LS.set('ws', +e.m); render(true, true); },
   syncNow: () => pull(true), syncOff: async () => { await sync.disconnect(); LS.set('syncOff', 1); lastErr = ''; state(); render(true); }, aiOff: e => { ai.keep(ai.list().filter(c => c.id !== e.id)); ui.ai = ui.models = ui.who = null; render(true); }, aiAdd: e => { ui.ai = e.m ? null : { kind: Object.keys(ai.PRESET).find(k => !ai.list().some(c => c.kind === k)) || 'custom' }; ui.models = null; render(true); }, aiEdit: e => { ui.ai = { ...ai.conf(e.id) }; ui.models = null; render(true); }, aiMain: e => { const L = ai.list(); ai.keep([...L.filter(c => c.id === e.id), ...L.filter(c => c.id !== e.id)]); ui.who = null; render(true); }, models: () => { ui.ai = aiForm(); return busy('models', async () => { ui.models = await ai.models(ui.ai); if (!ui.ai.model) ui.ai.model = ui.models[0] || ''; }); },
   alert: async e => { const on = +e.m; LS.set('alert', on); render(true, true); if (!on) return; if (!('Notification' in window)) return toast(t('alertNone')); const p = Notification.permission === 'default' ? await Notification.requestPermission() : Notification.permission; if (p !== 'granted') { LS.set('alert', 0); render(true, true); if (p === 'denied') toast(t('alertBlocked')); } }, ics: () => download(NAME + '.ics', ics(all('task').filter(x => !x.done)), 'text/calendar'), icsOne: e => download(NAME + '.ics', ics([{ id: e.id, ...get(e.id) }]), 'text/calendar'), install: async () => { const p = ui.install; ui.install = null; await p.prompt(); render(true); },
-  backup: () => download(`${NAME}-${today()}.json`, store.backup(), 'application/json'), restore: () => show(restoreForm()), wipe: () => show(askForm(t('wipe'), t('wipeAsk'), 'wipeYes', t('wipe'))), wipeYes: async () => { dlg.close(); await sync.disconnect(); LS.set('syncOff', 1); await store.wipe(); ui.imgs = []; state(); toast(t('wiped')); render(true); },
+  bkPick: async () => { try { const n = await auto.pick(); if (n === null) return; toast(n ? t('restored', { n }) : t('bkOn')); render(true); } catch (e) { toast(t(e.message === 'bad' ? 'bkBad' : 'bkErr')); } }, bkAllow: async () => { if (!await auto.allow()) toast(t('bkAsk')); }, bkStop: () => auto.stop(),
+  backup: () => download(`${NAME}-${today()}.json`, store.backup(), 'application/json'), restore: () => show(restoreForm()), wipe: () => show(askForm(t('wipe'), t('wipeAsk'), 'wipeYes', t('wipe'))), wipeYes: async () => { dlg.close(); await auto.stop(); await sync.disconnect(); LS.set('syncOff', 1); await store.wipe(); ui.imgs = []; state(); toast(t('wiped')); render(true); },
 };
 document.addEventListener('click', ev => { const b = ev.target.closest('[data-a]'); if (!b || b.disabled) return; const own = b.closest('[data-id]'); A[b.dataset.a]?.({ ...own?.dataset, ...b.dataset }, b); });
 const F = {
@@ -233,3 +235,7 @@ const hue = v => { LS.set('hue', v); applyLook(); const s = document.querySelect
 main.addEventListener('input', e => { if (e.target.id === 'hue') { hue(e.target.value); $('#hex').value = e.target.value; } });
 main.addEventListener('change', e => { if (e.target.id !== 'hex') return; const v = hexOf(e.target.value); if (!v) return toast(t('badHex')); hue(v); e.target.value = $('#hue').value = v; });
 main.addEventListener('keydown', e => { if (e.target.id === 'hex' && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); e.target.blur(); } });
+// 自動備份:瀏覽器重開後若要再允許,在第一次按畫面時問一次
+const bkSeen = () => { if (page() === 'prefs' && !dlg.open && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)) render(true, true); };
+const bkStart = () => auto.start(bkSeen).then(() => { if (auto.status.s === 'ask') addEventListener('click', e => { if (!e.target.closest?.('[data-a^=bk]')) A.bkAllow(); }, { once: true, capture: true }); });
+bkStart();

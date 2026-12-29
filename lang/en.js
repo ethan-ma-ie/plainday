@@ -86,4 +86,5 @@ export default {
   pg_notes: 'Notebooks, quotes', pg_assistant: 'AI chat', pg_computer: 'Computer status, tokens', item: 'Item',
   look_purple: 'Lilac', look_custom: 'Custom', colorCode: 'Color code', badHex: 'Wrong color code. Example: #efe9fc',
   alert: 'Notifications', alertBlocked: 'Your browser is blocking notifications. Allow them in its site settings.', alertNone: 'This browser can’t show notifications. On iPhone, add Plainday to the Home Screen first.',
+  bk: 'Automatic backup', bkTip: 'Choose a folder. Changes to your plan are saved there. Photos are not included.', bkPick: 'Choose folder', bkChange: 'Change folder', bkAt: 'Saved to “{f}”, {ago}', bkAsk: 'Automatic backup is paused. Allow access to the folder again.', bkAllow: 'Allow again', bkErr: 'Can’t write to the folder. Choose it again.', bkBad: 'Plainday-backup.json in this folder can’t be read. Choose another folder.', bkOn: 'Automatic backup is on',
 };

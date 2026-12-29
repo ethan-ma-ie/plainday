@@ -56,4 +56,5 @@ export default {
   pg_goals: '年度目标、愿景板', pg_journal: '心情、每日三省', pg_notes: '笔记本、金句', pg_assistant: 'AI 对话', pg_computer: '电脑状态、token', item: '项目',
   look_purple: '淡紫色', look_custom: '自定义', colorCode: '色号', badHex: '色号错误，例如 #efe9fc',
   alert: '弹出通知', alertBlocked: '浏览器拦截了通知，请到浏览器的网站设置改成允许。', alertNone: '这个浏览器不能弹出通知。iPhone 请先添加到主屏幕。',
+  bk: '自动备份', bkTip: '选一个文件夹，计划有改动就自动存档。照片不会备份。', bkPick: '选择文件夹', bkChange: '更换文件夹', bkAt: '已存到“{f}”，{ago}', bkAsk: '自动备份已暂停，需要重新允许访问文件夹。', bkAllow: '重新允许', bkErr: '无法写入文件夹，请重新选择。', bkBad: '文件夹里的 Plainday-backup.json 无法读取，请换一个文件夹。', bkOn: '已开始自动备份',
 };

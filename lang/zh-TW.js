@@ -56,4 +56,5 @@ export default {
   pg_goals: '年度目標、願景板', pg_journal: '心情、每日三省', pg_notes: '筆記本、金句', pg_assistant: 'AI 對話', pg_computer: '電腦狀態、token', item: '項目',
   look_purple: '淡紫色', look_custom: '自訂', colorCode: '色號', badHex: '色號錯誤，例如 #efe9fc',
   alert: '跳通知', alertBlocked: '瀏覽器擋住了通知，請到瀏覽器的網站設定改成允許。', alertNone: '這個瀏覽器不能跳通知。iPhone 請先加入主畫面。',
+  bk: '自動備份', bkTip: '選一個資料夾，計劃有改動就自動存檔。照片不會備份。', bkPick: '選擇資料夾', bkChange: '更換資料夾', bkAt: '已存到「{f}」，{ago}', bkAsk: '自動備份已暫停，需要重新允許存取資料夾。', bkAllow: '重新允許', bkErr: '無法寫入資料夾，請重新選擇。', bkBad: '資料夾裡的 Plainday-backup.json 無法讀取，請換一個資料夾。', bkOn: '已開始自動備份',
 };
