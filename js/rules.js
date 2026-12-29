@@ -40,19 +40,6 @@ export const deadlines = (d, within = 14) => [...all('task').filter(x => x.due &
 export const newTask = q => put(newId('t'), { k: 'task', t: q.t, d: q.d ?? null, s: q.s || null, e: q.e || null, due: q.due || null, note: q.note || '', rep: q.rep || null, pri: q.pri ? 1 : 0, p: q.p || null, done: false, at: Date.now() });
 export const toggle = (id, d) => { const x = get(id); return x.rep ? patch(id, { dn: { [d]: isDone(x, d) ? 0 : 1 } }) : patch(id, { done: !x.done, fin: x.done ? null : today() }); };
 
-export const OPS = `"ops" is an array. Each item is one of:
-{"op":"add","kind":"task","title":"","date":"YYYY-MM-DD, or null for someday","start":"HH:MM or null","end":null,"due":"deadline YYYY-MM-DD or null","repeat":"daily|weekday|weekly|monthly or null","important":false,"project":"project id or null","note":""}
-{"op":"add","kind":"project","title":"","due":null,"note":"","steps":["step"]}
-{"op":"add","kind":"goal","title":"","year":2027}
-{"op":"add","kind":"habit|memo|quote|decision|insight","title":"text"}
-{"op":"add","kind":"expense","title":"","amount":120,"category":"food|move|shop|home|fun|health|learn|other","date":"YYYY-MM-DD","income":false}
-{"op":"update","id":"id of a task, project or goal","set":{"title":"","date":"","start":"","end":"","due":"","done":true,"important":true,"project":"","note":"","pct":50}} (include only the fields that change)
-{"op":"steps","id":"project id","add":["new step"],"done":["exact text of a finished step"]}
-{"op":"habit","id":"habit id","date":"YYYY-MM-DD","done":true}
-{"op":"diary","date":"YYYY-MM-DD","text":"text to append to the diary, in the user's own words"}
-{"op":"reflect","date":"YYYY-MM-DD","r1":"what got done","r2":"what got stuck","r3":"first thing tomorrow"}
-{"op":"week","date":"any day in that week","goal":"goal for the week"}
-{"op":"delete","id":"id"}`;
 
 const okDate = d => /^\d{4}-\d\d-\d\d$/.test(d || '') && !isNaN(day(d)), okTime = x => /^([01]\d|2[0-3]):[0-5]\d$/.test(x || '');
 export const str = (s, n = 2000) => String(s ?? '').slice(0, n);

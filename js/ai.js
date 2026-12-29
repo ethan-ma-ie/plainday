@@ -1,41 +1,60 @@
-// 自己帶金鑰,可以同時接好幾個。金鑰只留在這台裝置,直接連到使用者選的服務,中間沒有別的伺服器。
+// 開源模型,在使用者自己的裝置上跑。計劃內容不會傳出去,只有第一次下載模型要連網。
 import { LS } from './store.js';
-export const PRESET = {
-  anthropic: { name: 'Claude (Anthropic)', s: 'Claude', base: 'https://api.anthropic.com/v1', model: 'claude-opus-5-6', keys: 'https://platform.claude.com/settings/keys' },
-  openai: { name: 'GPT (OpenAI)', s: 'GPT', base: 'https://api.openai.com/v1', keys: 'https://platform.openai.com/api-keys' },
-  gemini: { name: 'Gemini (Google)', s: 'Gemini', base: 'https://generativelanguage.googleapis.com/v1beta/openai', keys: 'https://aistudio.google.com/apikey' },
-  xai: { name: 'Grok (xAI)', s: 'Grok', base: 'https://api.x.ai/v1', keys: 'https://console.x.ai' },
-  mistral: { name: 'Mistral', base: 'https://api.mistral.ai/v1', keys: 'https://console.mistral.ai/api-keys' },
-  deepseek: { name: 'DeepSeek', base: 'https://api.deepseek.com/v1', keys: 'https://platform.deepseek.com/api_keys' },
-  groq: { name: 'Groq', base: 'https://api.groq.com/openai/v1', keys: 'https://console.groq.com/keys' },
-  openrouter: { name: 'OpenRouter', base: 'https://openrouter.ai/api/v1', keys: 'https://openrouter.ai/keys' },
-  ollama: { name: 'Ollama', base: 'http://localhost:11434/v1', local: true },
-  custom: { name: 'OpenAI API', base: '' },
-};
-/** 已經接好的 AI,排第一個的是主要的。舊版只能接一個,存在 ai 這個欄位。 */
-export const list = () => LS.get('ais', null) || (LS.get('ai', null) ? [{ id: 'a1', ...LS.get('ai') }] : []);
-export const keep = L => { LS.set('ais', L); LS.set('ai', null); };
-export const conf = id => { const L = list(); return L.find(c => c.id === id) || L[0] || null; };
-export const ready = () => list().length > 0;
-export const label = c => { const P = PRESET[c.kind] || PRESET.custom, n = P.s || P.name; return list().filter(x => x.kind === c.kind).length > 1 || c.kind === 'custom' ? `${n} · ${c.model}` : n; };
-/** 一段對話裡可能有好幾個 AI 的回答,要接著問哪一個,就只給它看自己說過的(沒說過就看第一個)。 */
-export function thread(ms, by) { const out = []; for (let i = 0; i < ms.length;) { if (ms[i].r === 'u') { out.push(ms[i++]); continue; } const g = []; while (ms[i]?.r === 'a') g.push(ms[i++]); out.push(g.findLast(m => m.by === by) || g[0]); } return out; }
-const head = c => c.kind === 'anthropic' ? { 'x-api-key': c.key, 'anthropic-version': '2026-10-21', 'anthropic-dangerous-direct-browser-access': 'true' } : c.key ? { Authorization: 'Bearer ' + c.key } : {};
+/** mb 是下載大小,gb 是需要的顯示記憶體。 */
+export const MODELS = [
+  { id: 'Qwen3.5-4B-q4f16_1-MLC', name: 'Qwen3.5 4B', mb: 2390, gb: 4, page: 'https://huggingface.co/Qwen/Qwen3.5-4B' },
+  { id: 'Qwen3.5-2B-q4f16_1-MLC', name: 'Qwen3.5 2B', mb: 1083, gb: 2.5, page: 'https://huggingface.co/Qwen/Qwen3.5-2B' },
+];
+export const OLLAMA = 'http://localhost:11434/v1';
+/** 現在用哪個:{ kind: 'web', id } 或 { kind: 'ollama', base, model }。 */
+export const conf = () => { const c = LS.get('aiUse', null); return c?.kind === 'ollama' ? c : MODELS.some(m => m.id === c?.id) ? c : null; };
+export const use = c => { if (engine) stop(); LS.set('aiUse', c); };
+export const ready = () => !!conf();
+export const label = (c = conf()) => !c ? '' : c.kind === 'ollama' ? 'Ollama · ' + c.model : MODELS.find(m => m.id === c.id).name;
+/** 舊版存在這台裝置的付費 AI 金鑰,功能拿掉了就一起刪掉。原本就用 Ollama 的留著。 */
+export function tidy() { const L = LS.get('ais', null) || [LS.get('ai', null)].filter(Boolean); if (!L.length) return; const o = L.find(c => c.kind === 'ollama' && c.model); if (o && !conf()) LS.set('aiUse', { kind: 'ollama', base: o.base, model: o.model }); LS.set('ais', null); LS.set('ai', null); }
+export const phone = (n = globalThis.navigator) => /iPhone|iPad|iPod|Android/i.test(n?.userAgent || '') || (/Mac/.test(n?.userAgent || '') && n.maxTouchPoints > 1);
+/** 這台裝置能不能跑:ok、phone、gpu。 */
+export async function support() { if (phone()) return 'phone'; try { const a = await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' }); return a?.features.has('shader-f16') ? 'ok' : 'gpu'; } catch { return 'gpu'; } }
+
+/** 瀏覽器是不是只給了 Intel 內建顯示卡。Windows 筆電有兩張顯示卡時常這樣,網頁不能自己換,要使用者去系統設定改。 */
+export const slowCard = i => i?.vendor === 'intel' && /^(gen-|xe-lp)/.test(i.architecture || '');
+export async function card() { try { const a = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }); return slowCard(a.info || await a.requestAdapterInfo()); } catch { return false; } }
+
+/* ---------- 瀏覽器裡的模型,放在 worker 裡跑,畫面不會卡住 ---------- */
+let engine = null, seq = 0, idle = 0; const wait = new Map();
+export function stop() { clearTimeout(idle); engine?.terminate(); engine = null; for (const { no } of wait.values()) no(Error('stopped')); wait.clear(); }
+function send(op, data, onStep) {
+  if (!engine) { engine = new Worker(new URL('./brain.js', import.meta.url), { type: 'module' }); engine.onmessage = ({ data: m }) => { const w = wait.get(m.id); if (!w) return; if (m.step != null) return w.onStep?.(m.step); wait.delete(m.id); m.error ? w.no(Error(m.error)) : w.ok(m.out); if (!wait.size) rest(); }; engine.onerror = () => { for (const { no } of wait.values()) no(Error('brain')); wait.clear(); stop(); }; }
+  clearTimeout(idle); return new Promise((ok, no) => { wait.set(++seq, { ok, no, onStep }); engine.postMessage({ id: seq, op, ...data }); });
+}
+/** 五分鐘沒用就關掉,把顯示記憶體還給電腦。 */
+const rest = () => { clearTimeout(idle); idle = setTimeout(() => { if (!wait.size) stop(); }, 3e5); };
+/** 下載並試開。onStep 收到 0 到 1。 */
+export async function install(id, onStep) {
+  const m = MODELS.find(x => x.id === id), room = await navigator.storage?.estimate?.().catch(() => null); if (room?.quota && room.quota - room.usage < m.mb * 1.1e6) throw Error('room');
+  await navigator.storage?.persist?.().catch(() => {}); stop(); await send('load', { model: id }, onStep);
+  const s = plain(await send('ask', { model: id, messages: [{ role: 'user', content: 'Say hello and count from one to ten in words.' }], max: 40 })); if (!s || junk(s)) { stop(); throw Error('garbled'); } LS.set('aiUse', { kind: 'web', id }); // 舊瀏覽器可能只吐得出亂碼,先試一題
+}
+export async function remove(id) { stop(); await send('drop', { model: id }); stop(); if (conf()?.id === id) LS.set('aiUse', null); }
+export const installed = async () => { const L = await send('have', { models: MODELS.map(m => m.id) }); return L; };
+
+/* ---------- 問 ---------- */
+const plain = s => String(s || '').replace(/<think>[\s\S]*?(<\/think>|$)/g, '').replace(/^\s*#{1,6}\s*/gm, '').replace(/\*\*(.+?)\*\*/g, '$1').trim();
 async function call(c, path, body) {
-  let r; try { r = await fetch(c.base.replace(/\/+$/, '') + path, { method: body ? 'POST' : 'GET', headers: { ...head(c), ...(body ? { 'Content-Type': 'application/json' } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) }); } catch { throw Error('offline'); }
-  if (r.status === 401 || r.status === 403) throw Error('key'); if (r.status === 404) throw Error('model'); if (r.status === 429) throw Error('limit');
-  const j = await r.json().catch(() => ({})); if (!r.ok) throw Error(j.error?.message || 'http ' + r.status); return j;
+  let r; try { r = await fetch(c.base.replace(/\/+$/, '') + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}); } catch { throw Error('ollama'); }
+  if (r.status === 404) throw Error('model'); const j = await r.json().catch(() => ({})); if (!r.ok) throw Error(j.error?.message || 'http ' + r.status); return j;
 }
-export const models = async c => ((await call(c, '/models')).data || []).map(m => String(m.id).replace(/^models\//, ''));
-/** messages: [{ role: 'user' | 'assistant', content }],回傳純文字。 */
-export async function ask(messages, c = conf()) {
-  if (!c) throw Error('none'); if (typeof messages === 'string') messages = [{ role: 'user', content: messages }];
-  if (c.kind === 'anthropic') {
-    const j = await call(c, '/messages', { model: c.model, max_tokens: 16000, messages });
-    if (j.stop_reason === 'refusal') throw Error('refusal'); return (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('').trim();
-  }
-  const j = await call(c, '/chat/completions', { model: c.model, messages }); return String(j.choices?.[0]?.message?.content || '').replace(/<think>[\s\S]*?<\/think>/g, '').trim();
+export const models = async base => ((await call({ base }, '/models')).data || []).map(m => String(m.id));
+/** 顯示卡算錯時,模型會一直吐同一個符號(常見是驚嘆號)。這種不能存。 */
+export const junk = s => /^(.)\1{7,}/su.test(s) || /([!?.,。!])\1{19,}/.test(s);
+/** messages: [{ role: 'system' | 'user' | 'assistant', content }],回傳純文字。 */
+export async function ask(messages, max = 600) {
+  const c = conf(); if (!c) throw Error('none');
+  if (c.kind === 'ollama') return plain((await call(c, '/chat/completions', { model: c.model, messages, temperature: .3 })).choices?.[0]?.message?.content);
+  const s = plain(await send('ask', { model: c.id, messages, max })); if (junk(s)) { stop(); throw Error('garbled'); } return s;
 }
-export function pickJson(t) { const a = t.indexOf('{'), b = t.lastIndexOf('}'); if (a < 0 || b < a) throw Error('format'); try { return JSON.parse(t.slice(a, b + 1)); } catch { throw Error('format'); } }
-/** 聊天時模型把要改的內容放在 ```ops 區塊,這裡拆成給人看的文字和要執行的動作。 */
-export function splitOps(t) { let ops = []; const text = t.replace(/```(?:ops|json)?\s*(\[[\s\S]*?\])\s*```/g, (m, j) => { try { const v = JSON.parse(j); if (v.every(x => x?.op)) { ops = ops.concat(v); return ''; } } catch {} return m; }).trim(); return { text, ops }; }
+/** 有沒有只在簡體出現的字。模型偶爾會寫錯字體。 */
+export const simplified = s => (String(s).match(/[买开务坚续间实论题这么们说对时过还发现进状态头卫总结习惯专计划献长东车门问关闭]/g) || []).length > 1;
+/** 每行一項的回答拆成清單,前面的編號和符號拿掉。 */
+export const lines = s => plain(s).split('\n').map(x => x.replace(/^\s*(?:[-*•・]|\(?\d+[.)、）．])\s*/, '').trim()).filter(Boolean);

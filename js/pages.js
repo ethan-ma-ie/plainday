@@ -39,7 +39,7 @@ export const clock = s => (s >= 3600 ? Math.floor(s / 3600) + ':' : '') + pad(Ma
 export const nextArt = () => NAMES[all('day').reduce((n, x) => n + (x.art?.length || 0), 0) % NAMES.length];
 export const running = () => focus.norm(LS.get('focus', null));
 /** 可以直接點的待辦:今天的、沒排日期的、過期還沒做的。 */
-export const openTasks = () => { const d = today(); return [...tasksOn(d).filter(x => !isDone(x, d)), ...all('task').filter(x => !x.done && !x.rep && (!x.d || x.d < d))]; };
+export const openTasks = () => { const d = today(); return [...tasksOn(d).filter(x => !isDone(x, d)), ...all('task').filter(x => !x.done && !x.rep && (!x.d || x.d < d))].filter((x, i, L) => L.findIndex(y => y.t === x.t) === i); };
 const live = f => `<div class="fs" data-tint="${esc(f.tint)}"><div class="row sp">${btn('go', I.down + t('focusHide'), `data-d="${today()}"`)}<small id="fnow"></small></div>
 <div class="fo live"><h1>${esc(f.t || t('focusing'))}</h1><div id="fart">${doodle(f.art, 'big faint', f.tint)}${doodle(f.art, 'big part', f.tint)}</div><div class="clock" id="fclock" role="timer">${clock(focus.shown(f))}</div><p id="finfo"></p><div class="row">${btn(f.on ? 'fpause' : 'fresume', t(f.on ? 'pause' : 'resume'), '', 'wide')}${btn('fstop', t(f.len ? 'endEarly' : 'finish'), '', 'ink wide')}</div></div></div>`;
 V.focus = () => {

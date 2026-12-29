@@ -19,7 +19,9 @@ I wanted a planner I could speak to, on both my phone and laptop, with to-dos, p
 - **Focus mode**: write what you’ll work on or pick a to-do, choose a color, then count down or count up. The full-screen timer shows the task, time, and start and end times, and can be paused.
 - **Notebooks**: make your own, with 18 hand-drawn covers and 6 colors.
 - **Daily log**: mood, three questions, to-dos done, focus time, spending.
-- **Several AIs**: connect more than one, ask them all, and pick an answer.
+- **Open-source AI**: runs Qwen3.5 in your computer’s browser. No account or key, and your plan is not sent anywhere. It writes day, week, month and year summaries, splits projects into steps, drafts goal plans and answers questions about your plan.
+- **Summaries**: finished and unfinished tasks, habits, focus time, mood and spending are counted by the app, so they show even without AI. You can have last week’s, month’s and year’s summary written when you open Plainday.
+- **Journal**: a monthly mood calendar, with past months.
 - **Looks**: white, gray, black, lilac, or any color code.
 - **Automatic backup**: in Chrome or Edge on a computer, choose a folder and every change is saved there. After clearing browser data, choose the same folder to load your plan again. Photos are not included.
 - **Voice button**: turn it on or off in Settings. When off, the phone’s microphone button becomes a “+” for typing.
@@ -29,6 +31,7 @@ I wanted a planner I could speak to, on both my phone and laptop, with to-dos, p
 
 ## What’s new
 
+- **0.10.0**: AI now runs on your own computer with open-source models. Services that need a paid key are gone, and keys stored on the device are deleted. Also new: week, month and year summaries, a mood calendar you can page through, and a two-column settings page. Fixed the cut-off year on Goals.
 - **0.9.1**: The sync form explains what to enter in each field.
 - **0.9.0**: Public holidays and festivals for six regions, important dates with a place and notes, lunar birthdays.
 - **0.8.0**: New focus mode: your own task name, 6 colors, countdown or count up, pause, and a list of today’s sessions.
@@ -53,13 +56,19 @@ I wanted a planner I could speak to, on both my phone and laptop, with to-dos, p
 
 | Type | Services |
 | --- | --- |
-| AI | Claude, GPT, Gemini, Grok, Mistral, DeepSeek, Groq, OpenRouter, Ollama, other OpenAI-compatible services |
+| AI | In the browser: Qwen3.5. Through Ollama: open-source models such as DeepSeek, NVIDIA Nemotron and Qwen |
 | Calendars | Google Calendar, Apple Calendar and others that read .ics |
 | Sync | Your computer on the same Wi-Fi, GitHub Gist (encrypted) |
 | Computer status | Processor, memory, disk, Claude Code tokens |
 | Invoices | CSV from Taiwan’s e-invoice platform, QR codes on paper invoices (browser needs `BarcodeDetector`) |
 
-AI needs your own API key. The AI service bills you for it, separately from a ChatGPT or Claude subscription.
+### What the AI needs
+
+- An up-to-date Chrome or Edge on a computer, ideally with a separate graphics card with at least 4 GB of memory. The model is downloaded once and then works offline.
+- On Windows laptops with two graphics cards, browsers often use the slower built-in one. In Windows Settings → System → Display → Graphics, add your browser, choose High performance, then close every browser window and open it again.
+- Phones don’t have enough memory to run the models. Summaries written on a computer show up on the phone with sync on.
+- The model can get things wrong. It only writes text and never changes your plan.
+- Signing in with a ChatGPT, Claude or Gemini account is not supported.
 
 Taiwan’s e-invoice query API is not open to individuals, so entering a mobile barcode does not fetch your spending.
 
@@ -89,7 +98,7 @@ Your plan is stored in the browser. Clearing browser data deletes it.
 | Automatic backup on a phone | Connect GitHub under Settings → Sync |
 
 - **Backed up**: tasks, events, habits, projects, goals, SWOT, journal, mood, notes, spending, budget, invoice barcode, AI chats, countdowns, water, medicine, shopping list, task sets, fixed costs, focus records, important dates.
-- **Not backed up**: photos, AI settings and keys, GitHub token, sync password, and look, language and notification settings.
+- **Not backed up**: photos, AI models and settings, GitHub token, sync password, and look, language and notification settings.
 - Backup files are not encrypted.
 
 ## Sync with GitHub
@@ -108,7 +117,7 @@ Do this once on each device. GitHub tokens and gists are free.
 - Without the password, the copy on GitHub can’t be opened.
 - Don’t share the token. Anyone who has it can change or delete your gists. If it leaks, delete it on GitHub under Settings → Developer settings → Personal access tokens.
 - If you chose an expiration date, syncing stops when it passes and your plan stays on your devices. Choose “Stop syncing”, create a new token and connect with the same password.
-- Photos and AI keys are not synced.
+- Photos and AI models are not synced.
 - A folder backup is then optional. Deletions sync too, so keep one on a computer for important plans.
 
 ## Holiday data
@@ -123,8 +132,8 @@ Sources: [DGPA Taiwan](https://www.dgpa.gov.tw/), [gov.cn](https://www.gov.cn/),
 | --- | --- |
 | Plan, spending, journal | Your browser. With Wi-Fi sync, also `~/.plainday/planner.json` on your computer |
 | GitHub sync | A secret gist in your account, encrypted with AES-GCM before upload (PBKDF2, 600,000 rounds) |
-| AI keys, GitHub token | Your browser only. Not synced or backed up |
-| AI chats | Straight from your browser to the service you chose, with the relevant plan and spending, without the invoice barcode |
+| GitHub token | Your browser only. Not synced or backed up |
+| AI chats and summaries | Processed on your device and not sent anywhere. Downloading a model connects to Hugging Face and GitHub |
 | Speech | Your browser’s speech recognition. Chrome sends audio to Google, Safari to Apple |
 | Invoice files | Read on the device. Reading the Downloads folder is off by default |
 | Photos | This device only |
@@ -146,9 +155,11 @@ node --test
 | Path | Contents |
 | --- | --- |
 | `js/parse.js`, `js/money.js` | Sentences, spending, invoices |
-| `js/rules.js` | Repeats, deadlines, changes AI may make |
+| `js/rules.js` | Repeats, deadlines, important dates |
 | `js/merge.js`, `js/store.js`, `js/sync.js` | Records, storage, sync |
-| `js/ai.js` | AI connections |
+| `js/ai.js`, `js/brain.js` | Runs open-source models on the device |
+| `js/recap.js` | Counts the numbers in summaries |
+| `vendor/web-llm.js` | [WebLLM](https://github.com/mlc-ai/web-llm) 0.2.89, Apache-2.0 |
 | `js/views.js`, `js/pages.js`, `js/tools.js`, `js/app.js` | Pages, optional tools, events |
 | `js/motion.js`, `js/doodles.js` | Motion, drawings |
 | `server.js`, `monitor/` | Local server, computer status |

@@ -1,6 +1,6 @@
 {
   "name": "plainday",
-  "version": "0.9.1",
+  "version": "0.10.0",
   "description": "A quiet, private planner you can talk to. Local-first, works offline, no account.",
   "type": "module",
   "license": "MIT",

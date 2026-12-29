@@ -9,7 +9,7 @@ import { mergeAll } from './js/merge.js'; import { invoices, decode } from './js
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const TYPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml' };
-const PUBLIC = /^(index\.html|sw\.js|manifest\.webmanifest|(css|js|lang|icons)\/[\w.-]+)$/; // 只給得出網頁本身的檔案
+const PUBLIC = /^(index\.html|sw\.js|manifest\.webmanifest|(css|js|lang|icons|vendor)\/[\w.-]+)$/; // 只給得出網頁本身的檔案
 const lanIps = () => Object.values(os.networkInterfaces()).flat().filter(a => a && a.family === 'IPv4' && !a.internal).map(a => a.address).sort((a, b) => b.startsWith('192.168.') - a.startsWith('192.168.')); // 家用網路排前面,虛擬網卡排後面
 const loopback = a => /^(127\.|::1$|::ffff:127\.)/.test(a || '');
 const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
