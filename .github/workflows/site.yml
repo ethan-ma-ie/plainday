@@ -7,8 +7,19 @@ jobs:
   test:
     strategy:
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node --test
+  # GitHub's Mac runners can queue for a long time, so this job does not hold up publishing.
+  test-mac:
+    runs-on: macos-latest
     permissions:
       contents: read
     steps:
