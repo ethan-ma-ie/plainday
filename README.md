@@ -29,6 +29,7 @@ I wanted a planner I could speak to, on both my phone and laptop, with to-dos, p
 
 ## What’s new
 
+- **0.9.1**: The sync form explains what to enter in each field.
 - **0.9.0**: Public holidays and festivals for six regions, important dates with a place and notes, lunar birthdays.
 - **0.8.0**: New focus mode: your own task name, 6 colors, countdown or count up, pause, and a list of today’s sessions.
 - **0.7.0**: Six optional tools, Arrange Today, and a step-by-step GitHub sync guide in Settings.

@@ -222,4 +222,6 @@ export default {
   sy_7: "On your other devices, enter the same token and the same password.",
   syPic: "What to look for on the GitHub page",
   syEnd: "If you chose an expiration date, syncing stops when it passes and your plan stays on your devices. Choose “Stop syncing”, create a new token and connect with the same password.",
+  tokenTip: "Paste the token you copied from GitHub. It starts with ghp_. No account name is needed. If you didn’t copy it, create a new one.",
+  passTip: "Make up your own, at least 8 characters. It is not your GitHub password. Use the same one on your other devices.",
 };
