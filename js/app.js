@@ -8,7 +8,7 @@ import { cash, CURS } from './cash.js';
 import * as motion from './motion.js';
 import { t, lang, LANGS, NAME, setLang, today, hm, nice, ago, wd } from './i18n.js';
 import { tasksOn, isDone, weekStart, progress, newTask, toggle, newId, apply, OPS, str, newSpend, addInvoices, spent } from './rules.js';
-import { V, I, ui, esc, page, navHtml, taskForm, projForm, restoreForm, askForm, menuForm, mine, PICK, alerts, bkGuide } from './views.js';
+import { V, I, ui, esc, page, navHtml, taskForm, projForm, restoreForm, askForm, menuForm, mine, PICK, alerts, bkGuide, talks } from './views.js';
 import { spendForm, walletForm, carrierCard, invoiceForm, bookForm, book, inBook, clock, nextArt } from './pages.js';
 import * as ai from './ai.js';
 import * as voice from './voice.js';
@@ -89,6 +89,7 @@ async function chat(text, redo) {
 }
 
 /* ---------- 語音 ---------- */
+function setVoice(on) { LS.set('voice', on); if (!on && voice.active()) voice.stop(); $('#mic').hidden = !talks(); }
 const micUi = on => { document.querySelectorAll('.mic,#mic').forEach(b => b.classList.toggle('on', on)); if (on) hint(t('listening')); };
 const keyboard = k => { micUi(false); cbar.classList.add('open'); cmd.focus(); hint(t(k)); };
 function mic() {
@@ -130,7 +131,7 @@ async function addPhotos(files) { for (const f of files) { const b = await creat
 /* ---------- 按鈕 ---------- */
 const aiForm = () => { const k = $('#a-k').value, P = ai.PRESET[k]; return { id: ui.ai?.id || newId('ai'), kind: k, base: ($('#a-b')?.value.trim() || P.base || ''), key: $('#a-key')?.value.trim() || '', model: $('#a-m').value.trim() }; };
 const A = {
-  undo: () => { toast(t(back() ? 'undone' : 'noUndo')); render(true); }, mic, reload: () => { ui.sw?.waiting ? ui.sw.waiting.postMessage('go') : location.reload(); },
+  undo: () => { toast(t(back() ? 'undone' : 'noUndo')); render(true); }, mic, voice: e => { setVoice(+e.m); render(true, true); }, write: () => { if (cbar.classList.toggle('open')) cmd.focus(); }, reload: () => { ui.sw?.waiting ? ui.sw.waiting.postMessage('go') : location.reload(); },
   day: e => leaf(+e.n ? near(ui.d, +e.n, 'day') : today()), home: () => { if (page() === 'today') leaf(today()); else ui.d = today(); }, go: (e, b) => page() === 'calendar' ? motion.zoom(main, b.closest('.wk>div') || b, () => { ui.d = e.d; location.hash = 'today'; quietNav = true; render(true); main.scrollTop = 0; }) : go('today', e.d), month: (e, b) => { const f = () => { ui.mode = 'month'; go('calendar', e.d); }; page() === 'calendar' ? motion.zoom(main, b.parentElement, f) : f(); }, mode: e => { ui.mode = e.m; render(true, true); motion.enter(main); }, try: e => run(t(e.k)),
   step: e => leaf(near(ui.d, +e.n)),
   tick: e => { const done = !isDone(get(e.id), e.d); act(null, () => toggle(e.id, e.d)); if (done) { navigator.vibrate?.(8); const L = tasksOn(today()); if (L.length > 1 && L.every(x => isDone(x, today()))) toast(t('allDone')); } },
@@ -165,7 +166,7 @@ const forms = {
   restore: async () => { const file = $('#r-f').files[0], text = file ? await file.text() : $('#r-t').value; try { const n = store.restore(text); dlg.close(); toast(t('restored', { n })); render(true); pull(); } catch { toast(t('restoreBad')); } },
   aiconf: () => { const c = aiForm(); if (!c.model || !c.base || (!c.key && !ai.PRESET[c.kind].local && c.kind !== 'custom')) return toast(t('err_fill')); const L = ai.list(); ai.keep(L.some(x => x.id === c.id) ? L.map(x => x.id === c.id ? c : x) : [...L, c]); ui.ai = null; toast(t('saved')); render(true); },
   sedit: f => { const n = Math.round(100 * parseFloat($('#s-a').value.replace(/,/g, ''))) / 100; if (!(n > 0) || !val('#s-d')) return toast(t('noAmount')); const q = { t: $('#s-t').value.trim(), amt: n, d: val('#s-d'), inc: val('#s-i') ? 1 : 0, c: CATS.includes(val('#s-c')) ? val('#s-c') : f.dataset.id ? 'other' : null }; dlg.close(); if (!f.dataset.id) { act(t('saved'), () => newSpend(q)); return; } act(t('saved'), () => patch(f.dataset.id, { ...q, at: Date.now() })); },
-  menu: f => { const L = [...f.querySelectorAll('[name=pg]:checked')].map(x => x.value), first = ui.first; ui.first = null; dlg.close(); if (first) { upsert('menu', { k: 'menu', L }); render(true); motion.enter(main); } else act(t('saved'), () => upsert('menu', { k: 'menu', L })); if (page() !== 'today' && PICK.includes(page()) && !L.includes(page())) location.hash = 'today'; },
+  menu: f => { const L = [...f.querySelectorAll('[name=pg]:checked')].map(x => x.value), first = ui.first; ui.first = null; setVoice(f.querySelector('[name=vo]').checked ? 1 : 0); dlg.close(); if (first) { upsert('menu', { k: 'menu', L }); render(true); motion.enter(main); } else act(t('saved'), () => upsert('menu', { k: 'menu', L })); if (page() !== 'today' && PICK.includes(page()) && !L.includes(page())) location.hash = 'today'; },
   wallet: () => { const code = ($('#w-k')?.value || '').trim().toUpperCase(), b = parseFloat($('#w-b').value.replace(/,/g, '')) || 0; if (code && !okCode(code)) return toast(t('badCarrier')); const first = code && !get('wallet').code; dlg.close(); act(t('saved'), () => upsert('wallet', { k: 'wallet', budget: Math.max(0, b), cur: CURS.includes(val('#w-c')) ? val('#w-c') : 'USD', ...($('#w-k') ? { code } : {}) })); if (first) show(carrierCard()); },
   book: f => { const x = val('#b-t')?.trim(); if (!x) return; const pick = n => f.querySelector(`[name=${n}]:checked`)?.value, q = { t: x, art: pick('art') in ART ? pick('art') : 'cat', tint: TINTS.includes(pick('tint')) ? pick('tint') : 'plain' }, id = f.dataset.id; dlg.close(); act(id ? t('saved') : null, () => id ? patch(id, q) : put(newId('b'), { k: 'book', ...q, at: Date.now() })); },
   gist: async () => { const tk = val('#g-t')?.trim(), ps = val('#g-p'); if (!tk || !ps) return toast(t('err_fill')); if (ps.length < 8) return toast(t('err_short')); await busy('gist', async () => { await sync.connect(tk, ps); LS.set('syncOff', 0); lastErr = ''; toast(t('syncGist')); }); state(); render(true); },
@@ -215,7 +216,7 @@ dlg.addEventListener('change', ev => { if (ev.target.id === 'if' && ev.target.fi
 
 /* ---------- 啟動 ---------- */
 function words() { document.title = NAME; cmd.placeholder = t('cmdPh'); cmd.setAttribute('aria-label', t('cmdLabel')); $('#mic').setAttribute('aria-label', t('speak')); $('#send').setAttribute('aria-label', t('send')); $('#nav').setAttribute('aria-label', t('menu')); }
-$('#mic').innerHTML = I.mic; $('#mic').onclick = mic; $('#send').innerHTML = I.send; words();
+$('#mic').innerHTML = I.mic; $('#mic').onclick = mic; $('#mic').hidden = !talks(); $('#send').innerHTML = I.send; words();
 if (!await store.open()) toast(t('err_nostore'));
 // 電腦上顯示的配對網址是 …/#pair=配對碼。用完就從網址列拿掉。
 function pairing() { const m = location.hash.match(/^#pair=([a-z0-9]{10})$/); if (!m) return null; history.replaceState(null, '', location.pathname); return sync.pair(m[1]).then(() => { LS.set('syncOff', 0); lastErr = ''; state(); render(true); toast(t('st_ok', { ago: t('justNow') })); }, e => toast(why(e))); }
