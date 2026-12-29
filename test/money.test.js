@@ -1,0 +1,26 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { money, spend, guess, invoices, decode, when, qr, okCode, wide, code39 } from '../js/money.js'; import { addInvoices, newSpend, spent, apply, learned } from '../js/rules.js'; import { all, get, patch, del, back, group } from '../js/store.js';
+const T = '2026-12-29', x = (s, l) => { const m = money(s, T, l); return m && [m.t, m.amt, m.d, m.inc]; };
+test('一句話記帳', () => {
+  for (const [s, ...w] of [['午餐花了120元', '午餐', 120, T, 0], ['昨天買牛奶85元', '牛奶', 85, '2026-12-28', 0], ['花了 1,200 元買鞋子', '鞋子', 1200, T, 0], ['spent $4.50 on coffee', 'Coffee', 4.5, T, 0], ['薪水 38000 元', '薪水', 38000, T, 1], ['12/25 晚餐 880元', '晚餐', 880, '2026-12-25', 0], ['7-11 早餐 65元', '7-11 早餐', 65, T, 0], ['午饭花了30块', '午饭', 30, T, 0]]) assert.deepEqual(x(s), w, s);
+  for (const s of ['明天交 500 元學費', '記得繳 1200 元電費', '下午三點開會', '每天存100元', 'Meeting tomorrow at 3:30pm', 'buy 3 apples', '午餐 0 元', '讀完 120 頁']) assert.equal(x(s), null, s);
+  assert.deepEqual(x('午餐 120', true), ['午餐', 120, T, 0]); assert.deepEqual(x('7-11 早餐 65', true), ['7-11 早餐', 65, T, 0]); assert.equal(x('午餐', true), null); assert.deepEqual(spend('午餐120元，咖啡60元、停車 1,040元', T).map(m => m.amt), [120, 60, 1040]); assert.equal(spend('午餐120元，明天開會', T), null);
+});
+test('自動分類,改過一次就記住', () => { for (const [s, c] of [['7-11 早餐', 'food'], ['中油加油', 'move'], ['電影票', 'fun'], ['看牙醫', 'health'], ['書包', 'shop'], ['房租', 'home'], ['xyz', 'other']]) assert.equal(guess(s), c, s); const id = newSpend({ t: '阿明', amt: 5, d: T }); assert.equal(get(id).c, 'other'); patch(id, { c: 'learn' }); assert.equal(get(newSpend({ t: '阿明', amt: 9, d: T })).c, 'learn'); all('exp').forEach(e => del(e.id)); });
+const HEAD = '載具自訂名稱,發票日期,發票號碼,發票金額,發票狀態,折讓,賣方統一編號,賣方名稱,賣方地址,買方統編,消費明細_數量,消費明細_單價,消費明細_金額,消費明細_品名\n';
+const CSV = '\ufeff' + HEAD + '手機條碼,20261228,AB12345678,65,開立,否,12345678,測試超商,"台北市, 某路",,1,65,65,拿鐵\n手機條碼,20261228,AB12345678,-10,開立,否,12345678,測試超商,"台北市, 某路",,1,-10,-10,折扣\n手機條碼,20261227,CD00000001,300,作廢,否,87654321,作廢店,,,1,300,300,東西\n手機條碼,20261227,EF00000***,120,開立,否,11112222,甲店,,,1,120,120,"餅乾 ""大"""\n手機條碼,20261227,EF00000***,80,開立,否,33334444,乙店,,,1,80,80,水\n\n捐贈或作廢之發票,說明文字\n';
+test('平台的 CSV:品項加總、折扣、作廢、遮蔽號碼', () => { const L = invoices(CSV); assert.deepEqual(L.map(v => [v.no, v.d, v.shop, v.amt]), [['AB12345678', '2026-12-28', '測試超商', 55], ['EF00000***', '2026-12-27', '甲店', 120], ['EF00000***', '2026-12-27', '乙店', 80]]); assert.deepEqual(L[1].it, [['餅乾 "大"', 120]]); });
+test('發票存摺和舊版彙整檔', () => {
+  assert.deepEqual(invoices('消費時間,發票號碼,店家名稱,賣方統編,消費品項,單價,個數,小計,總計,備註\n2026/12/01 12:30,GH12345678,丙店,12345678,便當,90,1,90,110,\n2026/12/01 12:30,GH12345678,丙店,12345678,湯,20,1,20,110,\n').map(v => [v.d, v.amt, v.it.length]), [['2026-12-01', 110, 2]]);
+  assert.deepEqual(invoices('M|手機條碼|/ABC1234|20261130|12345678|丁店|JK12345678|150|開立|\r\nD|JK12345678|100|筆記本|\r\nD|JK12345678|50|筆|\r\n').map(v => [v.shop, v.amt, v.it]), [['丁店', 150, [['筆記本', 100], ['筆', 50]]]]); assert.equal(invoices('a,b\n1,2'), null); assert.equal(invoices(''), null);
+});
+test('Big5 和 UTF-8 都讀得到', () => { assert.equal(decode(new Uint8Array([0xb5, 0x6f, 0xb2, 0xbc])), '發票'); assert.equal(decode(new TextEncoder().encode('發票')), '發票'); });
+test('日期', () => { for (const [a, b] of [['20261229', T], ['2026/12/29 10:00', T], ['115/12/29', T], ['1151229', T], ['2026-02-30', null], ['abc', null]]) assert.equal(when(a), b, a); });
+test('匯入:重複跳過,自己記過的併在一起,可以整批復原', () => {
+  const mine = newSpend({ t: '買咖啡', amt: 55, d: '2026-12-28' }); let r; group(() => r = addInvoices(invoices(CSV))); assert.deepEqual(r, { n: 2, merged: 1, skip: 0 }); assert.equal(get(mine).t, '買咖啡'); assert.equal(get(mine).inv, 'AB12345678'); assert.equal(spent('2026-12-01', '2026-12-31').out, 255); assert.deepEqual(addInvoices(invoices(CSV)), { n: 0, merged: 0, skip: 3 }); back(); assert.equal(spent('2026-12-01', '2026-12-31').out, 55); assert.ok(!get(mine).inv); all('exp').forEach(e => del(e.id));
+});
+test('紙本發票的 QR code', () => { const v = qr('AB123456781151229' + '9999' + '00000069' + '0000006e' + '00000000' + '12345678' + 'x'.repeat(22) + '==' + ':**********:1:1:1:拿鐵:2:55:'); assert.deepEqual(v, { no: 'AB12345678', d: T, shop: '', amt: 110, it: [['拿鐵', 110]] }); assert.equal(qr('**拿鐵:1:55'), null); assert.equal(qr('https://example.com'), null); });
+test('手機條碼', () => {
+  assert.ok(okCode('/ABC+1.-')); for (const c of ['ABC1234', '/abc1234', '/ABC123', '/ABC12345', '']) assert.ok(!okCode(c)); const all44 = [...'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ-. $/+%*'], seen = all44.map(c => wide(c).slice().sort().join('')); assert.equal(new Set(seen).size, 44); assert.ok(seen.every(s => s.length === 3)); assert.deepEqual(wide('A').sort(), [0, 5, 8]); assert.deepEqual(wide('*').sort(), [1, 4, 6]); assert.equal(code39('/ABC1234').match(/M/g).length, 50); assert.equal(code39('<b>'), '');
+});
+test('AI 可以記帳,亂填的會跳過,刪不掉條碼設定', () => { assert.equal(apply([{ op: 'add', kind: 'expense', title: '午餐', amount: 120, category: 'food', date: T }, { op: 'add', kind: 'expense', title: 'x', amount: 'abc' }, { op: 'add', kind: 'expense', title: 'x', amount: -5 }, { op: 'delete', id: 'wallet' }]), 1); assert.equal(spent(T, T).cats.food, 120); all('exp').forEach(e => del(e.id)); });

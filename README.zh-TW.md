@@ -1,0 +1,104 @@
+# Plainday
+
+**[打開 Plainday](https://ethan-ma-ie.github.io/plainday/)** · 用講的計劃本。[English](README.md)
+
+![今天](docs/today.jpg)
+
+## 為什麼做這個
+
+我想要一本可以直接用講的計劃本，手機和筆電都能用，待辦、專案、記帳、日記和筆記放在同一個地方。做好之後開源，大家都可以免費用、照自己的需要改。
+
+## 功能
+
+- **語音和打字輸入**：「明天下午三點開會，四點去銀行」會排成兩件事，「午餐 120」會記成一筆帳。
+- **今天、週、月、年**：時間表、期限、重複、習慣。左右滑或按方向鍵翻頁。
+- **自選功能**：第一次打開時選要用的頁面，之後按左邊的「＋」增減，列表大小會跟著調整。
+- **記帳**：手動輸入、自動分類、每月預算、手機條碼、匯入財政部發票 CSV。
+- **專注計時**：時間到，畫完一張手繪圖。
+- **筆記本**：自己做本子，18 種手繪封面、5 種顏色。
+- **每日記錄**：心情、每日三省、完成件數、專注時間、花費。
+- **多個 AI**：同時接好幾家，可以一起問再選一個答案。
+- **外觀**：雪白、灰色、黑色。
+
+![翻頁](docs/page-turn.jpg)
+
+<p><img src="docs/phone.jpg" width="240" alt="手機：今天"> <img src="docs/phone-money.jpg" width="240" alt="手機：記帳"> <img src="docs/phone-notes.jpg" width="240" alt="手機：筆記本"></p>
+
+## 語言
+
+| | 支援 |
+| --- | --- |
+| 介面 | 繁體中文、簡體中文、英文 |
+| 語音和打字輸入 | 中文（繁、簡）、英文 |
+
+## 可以聯動的對象
+
+| 類別 | 對象 |
+| --- | --- |
+| AI | Claude、GPT、Gemini、Grok、Mistral、DeepSeek、Groq、OpenRouter、Ollama、其他 OpenAI 相容服務 |
+| 行事曆 | Google 日曆、Apple 行事曆和其他支援 .ics 的行事曆 |
+| 同步 | 同一個 Wi-Fi 的電腦、GitHub Gist（加密） |
+| 電腦狀態 | 處理器、記憶體、硬碟、Claude Code token 用量 |
+| 發票 | 財政部電子發票平台的 CSV、紙本發票 QR code（瀏覽器需支援 `BarcodeDetector`） |
+
+AI 需要自己的 API 金鑰，費用由 AI 服務收取，和 ChatGPT、Claude 的訂閱分開。
+
+財政部的發票查詢 API 不開放個人申請，所以輸入手機條碼不會自動帶出花費。
+
+## 使用
+
+需要 [Node.js](https://nodejs.org) 20 以上。
+
+```
+node server.js --open
+```
+
+Windows 可以雙擊 `start.cmd`。
+
+**手機**：執行 `node server.js --open --lan`（Windows：`start-with-phone.cmd`），用同一個 Wi-Fi 的手機打開「設定 → 同步」顯示的網址。透過 `http://` 打開時，瀏覽器會停用麥克風按鈕、安裝和離線功能。
+
+**放到網路上**：Fork 這個專案，到 **Settings → Pages**，把 **Source** 設為 **GitHub Actions**。推送到 `main` 會先測試再發佈。電腦狀態需要 `server.js`。同一個 `使用者名稱.github.io` 底下的網站共用瀏覽器儲存空間。
+
+## 資料去向
+
+| 資料 | 位置 |
+| --- | --- |
+| 計劃、記帳、日記 | 瀏覽器。開啟 Wi-Fi 同步時，另存在電腦的 `~/.plainday/planner.json` |
+| GitHub 同步 | 你帳號裡的 secret gist，上傳前以 AES-GCM 加密（PBKDF2，600,000 次） |
+| AI 金鑰、GitHub token | 只在瀏覽器，不同步、不備份 |
+| AI 對話 | 從瀏覽器直接傳到你選的服務，包含相關的計劃內容和花費，不含手機條碼 |
+| 語音 | 瀏覽器的語音辨識。Chrome 傳給 Google，Safari 傳給 Apple |
+| 發票檔 | 在裝置上讀取。「自動讀取下載資料夾」預設關閉 |
+| 照片 | 只在這台裝置 |
+| 電腦狀態 | `monitor/collector.cjs` 讀取，不連網 |
+
+Wi-Fi 同步有配對碼但沒有加密，不要在公共 Wi-Fi 使用。
+
+## 限制
+
+- Plainday 開著時才會跳提醒。
+- iPhone 加入主畫面後，語音辨識可能沒有聲音（[WebKit 321436](https://bugs.webkit.org/show_bug.cgi?id=321436)），可以用鍵盤上的麥克風鍵。
+
+## 開發
+
+```
+node --test
+```
+
+| 路徑 | 內容 |
+| --- | --- |
+| `js/parse.js`、`js/money.js` | 解析句子、記帳、發票 |
+| `js/rules.js` | 重複、期限、AI 可以做的修改 |
+| `js/merge.js`、`js/store.js`、`js/sync.js` | 資料、儲存、同步 |
+| `js/ai.js` | AI 連線 |
+| `js/views.js`、`js/pages.js`、`js/app.js` | 頁面和操作 |
+| `js/motion.js`、`js/doodles.js` | 動畫、手繪圖 |
+| `server.js`、`monitor/` | 本機伺服器、電腦狀態 |
+
+新增語言：複製 `lang/en.js` 翻譯，加到 `js/i18n.js` 的 `LANGS` 和 `sw.js` 的 `FILES`。發佈前，`package.json` 和 `sw.js` 的版本號要一起改。
+
+## 致謝
+
+參考了這些專案的想法，沒有複製程式碼：[Super Productivity](https://github.com/super-productivity/super-productivity)、[tududi](https://github.com/chrisvel/tududi)、[Mindwtr](https://github.com/dwongdev/Mindwtr)、[ccusage](https://github.com/ryoppippi/ccusage)、[chrono](https://github.com/wanasit/chrono)。
+
+[MIT](LICENSE)

@@ -1,0 +1,3 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { seal, unseal, makeKey, newSalt } from '../js/sync.js';
+test('加密後看不到內容,密碼對才打得開', async () => { const salt = newSalt(), key = await makeKey('correct horse', salt), data = { a: { d: { t: '秘密日記' }, t: { t: 1 } } }, text = await seal(data, key, salt); assert.ok(!text.includes('秘密') && !text.includes('diary')); assert.deepEqual(await unseal(text, key), data); assert.deepEqual(await unseal(text, await makeKey('correct horse', JSON.parse(text).salt)), data); await assert.rejects(unseal(text, await makeKey('wrong', salt)), /pass/); });
+test('每次加密的結果都不同', async () => { const salt = newSalt(), key = await makeKey('p', salt); assert.notEqual(await seal({}, key, salt), await seal({}, key, salt)); });

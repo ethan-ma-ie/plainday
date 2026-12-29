@@ -1,0 +1,10 @@
+{
+  "name": "plainday",
+  "version": "0.2.0",
+  "description": "A quiet, private planner you can talk to. Local-first, works offline, no account.",
+  "type": "module",
+  "license": "MIT",
+  "private": true,
+  "engines": { "node": ">=20" },
+  "scripts": { "start": "node server.js --open", "lan": "node server.js --open --lan", "test": "node --test" }
+}

@@ -1,0 +1,9 @@
+node_modules/
+_site/
+.claude/
+.env*
+*.log
+planner.json
+pair-code
+usage.json
+Plainday-*.json

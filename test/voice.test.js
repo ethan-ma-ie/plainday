@@ -1,0 +1,6 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+let rec; class SR { constructor() { rec = this; } start() {} stop() { this.onend(); } abort() {} } globalThis.SpeechRecognition = SR; globalThis.isSecureContext = true; const voice = await import('../js/voice.js');
+const go = () => { const log = []; voice.start({ lang: 'zh-TW', onText: s => log.push(s), onEnd: () => log.push('END'), onFail: k => log.push('FAIL ' + k) }); return log; }, hear = s => rec.onresult({ results: [[{ transcript: s }]] });
+test('說完停一下就自動送出', t => { t.mock.timers.enable({ apis: ['setTimeout'] }); const log = go(); hear('明天'); t.mock.timers.tick(1500); hear('明天開會'); t.mock.timers.tick(1500); assert.ok(voice.active()); t.mock.timers.tick(800); assert.deepEqual(log, ['明天', '明天開會', 'END']); assert.ok(!voice.active()); });
+test('麥克風亮著卻收不到字(iPhone 主畫面),八秒後改用鍵盤', t => { t.mock.timers.enable({ apis: ['setTimeout'] }); const log = go(); t.mock.timers.tick(8000); assert.deepEqual(log, ['FAIL silent']); assert.ok(!voice.active()); hear('遲到的字'); assert.equal(log.length, 1); });
+test('沒有允許麥克風,之後就不再嘗試', () => { const log = go(); rec.onerror({ error: 'not-allowed' }); assert.deepEqual(log, ['FAIL blocked']); assert.equal(voice.can(), false); });

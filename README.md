@@ -1,0 +1,104 @@
+# Plainday
+
+**[Open Plainday](https://ethan-ma-ie.github.io/plainday/)** · A planner you can talk to. [繁體中文](README.zh-TW.md)
+
+![Today](docs/today.jpg)
+
+## Why
+
+I wanted a planner I could speak to, on both my phone and laptop, with to-dos, projects, spending, a journal and notes in one place. It is open source, so anyone can use it for free and change it.
+
+## Features
+
+- **Speech and typing**: “Meeting tomorrow at 3pm, bank at 4pm” becomes two to-dos. “Lunch 12” becomes an expense.
+- **Day, week, month, year**: timeline, deadlines, repeats, habits. Swipe or use the arrow keys to turn the page.
+- **Choose your pages**: pick them on first open, change them with “+” in the sidebar. The list resizes to fit.
+- **Money**: manual entry, automatic categories, monthly budget, and Taiwan e-invoice barcode and CSV import.
+- **Focus timer**: a drawing is finished when time is up.
+- **Notebooks**: make your own, with 18 hand-drawn covers and 5 colors.
+- **Daily log**: mood, three questions, to-dos done, focus time, spending.
+- **Several AIs**: connect more than one, ask them all, and pick an answer.
+- **Looks**: white, gray, black.
+
+![Turning a page](docs/page-turn.jpg)
+
+<p><img src="docs/phone.jpg" width="240" alt="Phone: Today"> <img src="docs/phone-money.jpg" width="240" alt="Phone: Money"> <img src="docs/phone-notes.jpg" width="240" alt="Phone: Notebooks"></p>
+
+## Languages
+
+| | Supported |
+| --- | --- |
+| Interface | English, Traditional Chinese, Simplified Chinese |
+| Speech and typing | English, Chinese |
+
+## Works with
+
+| Type | Services |
+| --- | --- |
+| AI | Claude, GPT, Gemini, Grok, Mistral, DeepSeek, Groq, OpenRouter, Ollama, other OpenAI-compatible services |
+| Calendars | Google Calendar, Apple Calendar and others that read .ics |
+| Sync | Your computer on the same Wi-Fi, GitHub Gist (encrypted) |
+| Computer status | Processor, memory, disk, Claude Code tokens |
+| Invoices | CSV from Taiwan’s e-invoice platform, QR codes on paper invoices (browser needs `BarcodeDetector`) |
+
+AI needs your own API key. The AI service bills you for it, separately from a ChatGPT or Claude subscription.
+
+Taiwan’s e-invoice query API is not open to individuals, so entering a mobile barcode does not fetch your spending.
+
+## Run it
+
+You need [Node.js](https://nodejs.org) 20 or later.
+
+```
+node server.js --open
+```
+
+On Windows you can double-click `start.cmd`.
+
+**Phone**: run `node server.js --open --lan` (Windows: `start-with-phone.cmd`), then open the link under Settings → Sync on a phone on the same Wi-Fi. Over `http://`, browsers turn off the microphone button, installing and offline use.
+
+**Online**: fork this repository, open **Settings → Pages** and set **Source** to **GitHub Actions**. Each push to `main` is tested, then published. Computer status needs `server.js`. Sites under the same `username.github.io` address share browser storage.
+
+## Where data goes
+
+| Data | Location |
+| --- | --- |
+| Plan, spending, journal | Your browser. With Wi-Fi sync, also `~/.plainday/planner.json` on your computer |
+| GitHub sync | A secret gist in your account, encrypted with AES-GCM before upload (PBKDF2, 600,000 rounds) |
+| AI keys, GitHub token | Your browser only. Not synced or backed up |
+| AI chats | Straight from your browser to the service you chose, with the relevant plan and spending, without the invoice barcode |
+| Speech | Your browser’s speech recognition. Chrome sends audio to Google, Safari to Apple |
+| Invoice files | Read on the device. Reading the Downloads folder is off by default |
+| Photos | This device only |
+| Computer status | Read by `monitor/collector.cjs`, which makes no network requests |
+
+Wi-Fi sync uses a pairing code and is not encrypted. Do not use it on public Wi-Fi.
+
+## Limits
+
+- Reminders appear only while Plainday is open.
+- On iPhone, speech recognition can be silent after adding to the Home Screen ([WebKit 321436](https://bugs.webkit.org/show_bug.cgi?id=321436)). Use the keyboard’s microphone key.
+
+## Develop
+
+```
+node --test
+```
+
+| Path | Contents |
+| --- | --- |
+| `js/parse.js`, `js/money.js` | Sentences, spending, invoices |
+| `js/rules.js` | Repeats, deadlines, changes AI may make |
+| `js/merge.js`, `js/store.js`, `js/sync.js` | Records, storage, sync |
+| `js/ai.js` | AI connections |
+| `js/views.js`, `js/pages.js`, `js/app.js` | Pages and events |
+| `js/motion.js`, `js/doodles.js` | Motion, drawings |
+| `server.js`, `monitor/` | Local server, computer status |
+
+To add a language, translate a copy of `lang/en.js`, then add it to `LANGS` in `js/i18n.js` and `FILES` in `sw.js`. Before a release, raise the version in both `package.json` and `sw.js`.
+
+## Thanks
+
+These projects shaped the ideas. No code was copied: [Super Productivity](https://github.com/super-productivity/super-productivity), [tududi](https://github.com/chrisvel/tududi), [Mindwtr](https://github.com/dwongdev/Mindwtr), [ccusage](https://github.com/ryoppippi/ccusage), [chrono](https://github.com/wanasit/chrono).
+
+[MIT](LICENSE)

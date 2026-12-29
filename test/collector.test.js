@@ -1,0 +1,7 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { execFileSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
+test('只算新的用量,同一則訊息不重複算', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'plainday-')), proj = path.join(dir, 'claude', 'projects', 'demo'); fs.mkdirSync(proj, { recursive: true });
+  const line = (id, out) => JSON.stringify({ type: 'assistant', cwd: '/work/demo', timestamp: new Date().toISOString(), message: { id, usage: { input_tokens: 5, cache_creation_input_tokens: 10, cache_read_input_tokens: 100, output_tokens: out } } }) + '\n', file = path.join(proj, 'a.jsonl');
+  const run = () => { const j = JSON.parse(execFileSync(process.execPath, [fileURLToPath(new URL('../monitor/collector.cjs', import.meta.url))], { env: { ...process.env, CLAUDE_CONFIG_DIR: path.join(dir, 'claude'), PLAINDAY_HOME: path.join(dir, 'home') }, encoding: 'utf8' })); return [j, Object.values(j.days).at(-1)]; };
+  try { fs.writeFileSync(file, line('msg_000000000001', 7) + line('msg_000000000001', 7) + 'broken json\n'); const [j, d] = run(); assert.deepEqual(d, [7, 15, 100]); assert.equal(j.sessions[0].p, 'demo'); assert.ok(j.cpu >= 0 && j.cpu <= 100 && j.mem[1] > 0 && j.disks.length > 0 && j.procs.length > 0); fs.appendFileSync(file, line('msg_000000000002', 3)); assert.deepEqual(run()[1], [10, 30, 200]); } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
