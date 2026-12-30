@@ -285,4 +285,11 @@ export default {
   kTurn: "前後翻頁",
   skip: "跳到內容",
   close: "關閉",
+  notSaved: "還沒儲存",
+  reopen: "繼續編輯",
+  photoN: "第 {n} 張，共 {all} 張",
+  playPic: "播放",
+  prevPic: "上一張",
+  nextPic: "下一張",
+  crumbAt: "目前位置",
 };

@@ -20,6 +20,7 @@ export const I = Object.fromEntries(Object.entries({
   next: 'M5 12h13M13 7l5 5-5 5', del: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13', l: 'M14 6l-6 6 6 6', r: 'M10 6l6 6-6 6', x: 'M6 6l12 12M18 6L6 18', plus: 'M12 5v14M5 12h14', check: 'M5 12l5 5 9-10', coin: 'M4 7h16v11H4zM4 11h16M8 15h3', timer: 'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16M12 9v4l3 2M9 2h6',
   cake: 'M4 20h16v-8H4zM4 15c2 2 3 2 5 0 2 2 4 2 6 0 2 2 3 2 5 0M12 12V8M12 5v.01', star: 'M12 4l2.500 5 5.500.8-4 3.900.9 5.500L12 16.600 7.100 19.200l.9-5.500-4-3.900 5.500-.8z',
   glass: 'M7 3h10M7 21h10M8 3c0 6 8 6 8 9s-8 3-8 9M16 3c0 6-8 6-8 9s8 3 8 9', drop: 'M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.500 6-11 6-11z', pill: 'M8.500 20a4.500 4.500 0 0 1-3.200-7.700l7-7a4.500 4.500 0 0 1 6.400 6.400l-7 7A4.500 4.500 0 0 1 8.500 20zM9 9l6 6', cart: 'M3 5h3l2 10h10l2-7H7M9 19h.01M17 19h.01', loop: 'M5 12a7 7 0 0 1 12-5l2 2M19 4v5h-5M19 12a7 7 0 0 1-12 5l-2-2M5 20v-5h5', grid: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM15 17l2 2 4-4', up: 'M6 14l6-6 6 6', down: 'M6 10l6 6 6-6',
+  play: 'M8 5l11 7-11 7z', pause: 'M9 5v14M15 5v14',
   find: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l5 5',
   code: 'M4 6v12M7 6v12M11 6v12M14 6v12M17 6v12M20 6v12', file: 'M6 3h8l4 4v14H6zM14 3v4h4M12 11v6M9 14l3 3 3-3', scan: 'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M4 12h16',
 }).map(([k, d]) => [k, `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`]));
@@ -47,7 +48,7 @@ export function navHtml() {
 
 /* ---------- 共用的小塊 ---------- */
 export const btn = (a, label, o = '', cls = '') => `<button type="button" class="btn ${cls}" data-a="${a}" ${o}>${label}</button>`;
-export const ico = (a, icon, label, o = '', cls = '') => `<button type="button" class="ico ${cls}" data-a="${a}" aria-label="${esc(label)}" title="${esc(label)}" ${o}>${I[icon]}</button>`;
+export const ico = (a, icon, label, o = '', cls = '') => `<button type="button" class="ico ${cls}" data-a="${a}" aria-label="${esc(label)}" ${o}>${I[icon]}</button>`;
 export const adder = (form, id, ph, extra = '', o = '') => `<form class="add" data-form="${form}" ${o}><input id="${id}" data-clear aria-label="${esc(ph)}" placeholder="${esc(ph)}" autocomplete="off" enterkeyhint="done">${extra}<button class="btn">${t('add')}</button></form>`;
 export const bar = p => `<div class="pg" role="img" aria-label="${num(p)}%"><i style="width:${Math.max(0, Math.min(100, num(p)))}%"></i></div>`;
 /** 一圈進度。全部做完時換成打勾。 */
@@ -159,7 +160,7 @@ V.goals = () => {
 ${adder('goal', 'ng', t('goalPh'), `<select id="gy" aria-label="${t('year')}" style="width:auto">${[y, y + 1, y + 2].map(v => `<option ${pick === v ? 'selected' : ''}>${v}</option>`).join('')}</select>`)}
 ${all('goal').sort((a, b) => num(a.y) - num(b.y)).map(g => { const P = all('proj').filter(p => p.g === g.id); return `<article class="nt" data-id="${esc(g.id)}"><div class="row sp"><h2>${esc(g.t)} <small>${esc(g.y)}</small></h2><div class="row">${btn('pin', g.pin ? t('pinned') : t('pin'), `aria-pressed="${!!g.pin}"`)}${ai.ready() ? btn('plan', ui.busy[g.id] ? t('working') : t('aiPlan'), ui.busy[g.id] ? 'disabled' : '') : ''}${ico('kill', 'del', t('remove'))}</div></div><label class="row"><input type="range" id="gp-${esc(g.id)}" min="0" max="100" step="5" value="${num(g.pct)}" aria-label="${t('progress')}" style="flex:1;accent-color:var(--ink);padding:0;background:none"><span>${num(g.pct)}%</span></label>${P.length ? `<p class="mute">${P.map(p => `${esc(p.t)} ${progress(p)}%`).join(' · ')}</p>` : ''}${g.plan ? `<div class="ai">${esc(g.plan)}</div>` : ''}</article>`; }).join('') || none(t('noGoal'), 'boat')}
 <section><h2>SWOT</h2><p class="mute">${t('swotTip')}</p><div class="sw" style="margin-top:10px">${['sw_s', 'sw_w', 'sw_o', 'sw_t'].map(f => `<div class="f"><label>${t(f)}${save('swot', f, sw[f], '', 'textarea', t(f))}</label></div>`).join('')}</div></section>
-<section><div class="row sp"><h2>${t('board')}</h2><label class="btn" style="min-height:44px;cursor:pointer">${t('addPhoto')}<input type="file" id="vf" accept="image/*" multiple hidden></label></div>${ui.imgs.length ? `<div class="vb">${ui.imgs.map(x => `<figure data-id="${esc(x.id)}"><img src="${x.url}" alt="" loading="lazy">${ico('photoDel', 'x', t('remove'))}</figure>`).join('')}</div>` : `<p class="none">${t('noPhoto')}</p>`}</section>`;
+<section><div class="row sp"><h2>${t('board')}</h2><label class="btn" style="min-height:44px;cursor:pointer">${t('addPhoto')}<input type="file" id="vf" accept="image/*" multiple hidden></label></div>${ui.imgs.length ? `<div class="vb">${ui.imgs.map((x, i) => `<figure data-id="${esc(x.id)}"><button class="pvo" data-a="photo" aria-label="${t('photoN', { n: i + 1, all: ui.imgs.length })}"><img src="${x.url}" alt="" loading="lazy"></button>${ico('photoDel', 'x', t('remove'))}</figure>`).join('')}</div>` : `<p class="none">${t('noPhoto')}</p>`}</section>`;
 };
 
 /* ---------- 日記與筆記 ---------- */
@@ -237,4 +238,6 @@ export function projForm(id) {
   const p = get(id); return `<form class="f" data-form="pedit" data-id="${esc(id)}"><h2>${t('project')}</h2><label>${t('name')}<input id="e-t" value="${esc(p.t)}" required></label><div class="pair"><label>${t('due')}<input id="e-d" type="date" value="${esc(p.due)}"></label><label>${t('goal')}<select id="e-g"><option value="">${t('none')}</option>${all('goal').map(g => `<option value="${esc(g.id)}" ${p.g === g.id ? 'selected' : ''}>${esc(g.t)}</option>`).join('')}</select></label></div><label>${t('note')}<textarea id="e-n">${esc(p.note)}</textarea></label>${check('e-i', p.off, t('projDone'))}${foot(ico('kill', 'del', t('remove'), `data-id="${esc(id)}"`))}</form>`;
 }
 export const restoreForm = () => `<form class="f" data-form="restore"><h2>${t('restore')}</h2><p class="mute">${t('restoreTip')}</p><input id="r-f" type="file" accept=".json,application/json" aria-label="${t('file')}"><label>${t('pasteHere')}<textarea id="r-t" spellcheck="false"></textarea></label>${foot('', t('restore'))}</form>`;
+/** 全螢幕看願景板的照片。 */
+export const photoView = () => { const b = (k, i, l) => `<button type="button" class="ico" data-pv="${k}" aria-label="${l}">${I[i]}</button>`; return `<div class="pvs"></div><div class="pvb"><span class="pvn"></span>${ui.imgs.length > 1 ? b('l', 'l', t('prevPic')) + b('run', 'play', t('playPic')) + b('r', 'r', t('nextPic')) : ''}${ico('close', 'x', t('close'))}</div>`; };
 export const askForm = (title, body, act, ok) => `<div class="f"><h2>${title}</h2><p>${body}</p><div class="row" style="justify-content:flex-end">${btn('close', t('cancel'))}${btn(act, ok, '', 'ink')}</div></div>`;

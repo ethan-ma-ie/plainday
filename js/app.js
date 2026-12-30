@@ -6,10 +6,11 @@ import { CATS, money, parts, spend, invoices, decode, qr, okCode } from './money
 import { TINTS, ART, strokes } from './doodles.js';
 import { cash, CURS } from './cash.js';
 import * as motion from './motion.js';
+import * as hints from './hints.js';
 import { findForm, findList, keyList } from './find.js';
 import { t, lang, LANGS, NAME, setLang, today, hm, nice, ago, wd } from './i18n.js';
 import { tasksOn, isDone, weekStart, progress, newTask, toggle, newId, apply, str, newSpend, addInvoices, spent, blocks, withBlock, moveBlock, uses, doses, thirsty, runFixed, startFix, TOOLS, KINDS, nextDate, datesOn, upcoming } from './rules.js';
-import { V, I, ui, esc, page, navHtml, taskForm, projForm, restoreForm, askForm, menuForm, mine, shown, NAV, PICK, alerts, bkGuide, talks, extra } from './views.js';
+import { V, I, ui, esc, page, navHtml, taskForm, projForm, restoreForm, askForm, menuForm, mine, shown, NAV, PICK, alerts, bkGuide, talks, extra, photoView } from './views.js';
 import { spendForm, walletForm, carrierCard, invoiceForm, bookForm, book, inBook, clock, nextArt, running, openTasks } from './pages.js';
 import * as focus from './focus.js';
 import { holidayName } from './holidays.js';
@@ -43,7 +44,12 @@ function render(force, move) {
 function toast(text, act, ms) { const e = $('#toast'); e.innerHTML = `<span>${esc(text)}</span>${act ? `<button data-a="${act}">${t(act)}</button>` : ''}`; e.classList.remove('bye'); e.hidden = false; clearTimeout(tt); if (act !== 'reload') tt = setTimeout(() => { e.classList.add('bye'); tt = setTimeout(() => e.hidden = true, motion.calm() ? 0 : 200); }, ms || Math.max(act ? 8000 : 5000, text.length * 130)); }
 /** 執行一步修改:記下來可以復原,然後重畫。 */
 function act(label, fn) { const n = group(fn); if (n && label) toast(label, 'undo'); render(true, true); return n; }
-const show = html => { dlg.innerHTML = html; if (!dlg.open) dlg.showModal(); };
+const drop = () => { if ($('#toast [data-a=reopen]')) $('#toast').hidden = true; };
+const show = html => { touched = false; kept = null; drop(); dlg.classList.remove('pv'); dlg.innerHTML = html; if (!dlg.open) dlg.showModal(); };
+/* 視窗裡填到一半就關掉:先把整張表單留著,可以按「繼續編輯」拿回來。 */
+let touched = false, kept = null; const leave = () => { if (touched && !ui.first) kept = [...dlg.childNodes]; };
+const reopen = () => { if (!kept) return; const L = kept; kept = null; drop(); dlg.classList.remove('pv'); dlg.replaceChildren(...L); if (!dlg.open) dlg.showModal(); dlg.querySelector('form[data-form] input,form[data-form] textarea')?.dispatchEvent(new Event('input', { bubbles: true })); };
+dlg.addEventListener('input', e => { if (e.target.closest('form[data-form]')) touched = true; }); dlg.addEventListener('cancel', leave); dlg.addEventListener('close', () => { if (kept && touched) toast(t('notSaved'), 'reopen'); touched = false; });
 const go = (h, d) => { linked = true; if (d) ui.d = d; if (page() === h) render(true); else location.hash = h; };
 /* 翻頁:今天翻一天,記帳翻一個月,月曆看現在是週、月還是年。 */
 const unit = () => page() === 'calendar' ? ui.mode : page() === 'money' ? 'month' : 'day';
@@ -104,7 +110,7 @@ const state = () => { const at = LS.get('syncAt', 0); ui.state = !sync.cfg() ? t
 /** 要使用者處理的同步問題會顯示在今天頁。 */
 const bad = k => { if ((ui.syncErr || '') === (k || '')) return; ui.syncErr = k; if (page() === 'today') render(); };
 async function pull(loud) { if (!sync.cfg()) return state(); clearTimeout(later); try { await sync.sync(); lastErr = ''; bad(''); if (loud) toast(t('st_ok', { ago: t('justNow') })); } catch (e) { bad(['token', 'gone', 'pass'].includes(e.message) ? e.message : ui.syncErr); lastErr = e.message === 'offline' ? t('st_offline') : why(e); if (loud) toast(lastErr); } state(); }
-store.onChange(w => { if (w === 'full') return toast(t('err_full')); if (w === 'edit') { clearTimeout(later); later = setTimeout(pull, sync.cfg()?.kind === 'hub' ? 1200 : 5000); } else render(); });
+store.onChange(w => { if (w === 'full') { hints.mark(); return toast(t('err_full')); } if (w === 'edit') { clearTimeout(later); later = setTimeout(pull, sync.cfg()?.kind === 'hub' ? 1200 : 5000); } else render(); });
 
 /* ---------- 電腦狀態 ---------- */
 async function collect() {
@@ -165,7 +171,7 @@ const A = {
   flen: e => { LS.set('focusLen', +e.m); render(true, true); }, fmode: e => { LS.set('focusUp', +e.m); render(true, true); }, ftint: e => { LS.set('focusTint', e.m); render(true, true); }, fpick: e => { ui.ft = ui.ft === get(e.id).t ? '' : get(e.id).t; render(true, true); },
   fpause: () => { LS.set('focus', focus.pause(running())); render(true); }, fresume: () => { LS.set('focus', focus.resume(running())); render(true); }, fstop: () => endFocus(running()),
   obook: (e, b) => motion.cover(main, b.querySelector('.cov'), () => { ui.note = e.m; ui.q = ''; render(true); main.scrollTop = 0; motion.enter(main); }), shelf: () => { ui.note = null; ui.q = ''; render(true); motion.enter(main); }, nbook: () => show(bookForm()), ebook: e => show(bookForm(e.id)), kbook: e => show(askForm(t('delBook'), t('delBookAsk', { t: esc(get(e.id).t), n: inBook(e.id).length }), 'kbookYes', t('remove'))), kbookYes: () => { const id = ui.note; dlg.close(); ui.note = null; act(t('deleted'), () => { inBook(id).forEach(x => patch(x.id, { k: 'memo', b: null })); del(id); }); },
-  later: e => act(t('moved'), () => patch(e.id, { d: addDays(e.d, 1) })), edit: e => show(taskForm(e.id)), new: e => { show(taskForm(null, e.d, e.s)); $('#e-t').focus(); }, close: () => dlg.close(), proj: e => show(projForm(e.id)),
+  later: e => act(t('moved'), () => patch(e.id, { d: addDays(e.d, 1) })), edit: e => show(taskForm(e.id)), new: e => { show(taskForm(null, e.d, e.s)); $('#e-t').focus(); }, close: () => { leave(); dlg.close(); }, reopen, photo: e => { show(photoView()); dlg.classList.add('pv'); hints.photos(dlg, ui.imgs, e.id, { name: (n, all) => t('photoN', { n, all }), icon: I, label: { play: t('playPic'), pause: t('pause') } }); }, proj: e => show(projForm(e.id)),
   kill: e => { if (dlg.open) dlg.close(); act(t('deleted'), () => del(e.id)); }, pull: () => act(t('pulled'), () => all('task').filter(x => x.d && !x.rep && !x.done && x.d < today()).forEach(x => patch(x.id, { d: today() }))),
   hab: e => act(null, () => patch(e.id, { days: { [e.d]: (get(e.id).days || {})[e.d] ? 0 : 1 } })), stick: e => act(null, () => patch(e.id, { steps: get(e.id).steps.map((s, i) => i === +e.i ? { ...s, done: !s.done } : s) })), sdel: e => act(t('deleted'), () => patch(e.id, { steps: get(e.id).steps.filter((_, i) => i !== +e.i) })), s2t: e => act(t('planned'), () => newTask({ t: get(e.id).steps[e.i].t, d: today(), p: e.id })),
   split: e => split(e.id), plan: e => plan(e.id), ai: e => review(e.key), pin: e => act(null, () => { const on = !get(e.id).pin; all('goal').forEach(g => g.pin && patch(g.id, { pin: false })); if (on) patch(e.id, { pin: true }); }), photoDel: async e => { await store.blob.del(e.id); const x = ui.imgs.find(v => v.id === e.id); if (x) URL.revokeObjectURL(x.url); ui.imgs = ui.imgs.filter(v => v !== x); render(true); },
@@ -218,7 +224,7 @@ document.addEventListener('submit', ev => {
 
 /* ---------- 邊打邊存 ---------- */
 const pend = {}; let pt;
-function flush() { clearTimeout(pt); for (const id in pend) { const f = pend[id]; delete pend[id]; const k = id.split('-')[0]; upsert(id, S.has(id) ? f : { k, d: id.slice(k.length + 1), ...f }); } }
+function flush() { clearTimeout(pt); const e = document.activeElement, own = pend[e?.dataset?.save]; for (const id in pend) { const f = pend[id]; delete pend[id]; const k = id.split('-')[0]; upsert(id, S.has(id) ? f : { k, d: id.slice(k.length + 1), ...f }); } if (own) hints.mark(e, t('saved')); }
 document.addEventListener('compositionstart', () => comp = true); document.addEventListener('compositionend', ev => { comp = false; if (ev.target.dataset?.q != null) { ui.q = ev.target.value; render(true); } });
 main.addEventListener('input', ev => { const e = ev.target; if (e.dataset.save) { (pend[e.dataset.save] ||= {})[e.dataset.f] = e.value; clearTimeout(pt); pt = setTimeout(flush, 700); } else if (e.dataset.q != null && !ev.isComposing) { ui.q = e.value; render(true); } else if (e.type === 'range') e.nextElementSibling.textContent = e.value + '%'; });
 main.addEventListener('change', ev => { const e = ev.target; if (e.type === 'range') act(null, () => patch(e.closest('[data-id]').dataset.id, { pct: +e.value })); if (e.id === 'vf' && e.files.length) addPhotos([...e.files]).catch(x => toast(why(x))); if (e.id === 'qf' && e.files.length) scan(e.files[0]); });
@@ -239,7 +245,7 @@ let quietNav = false, linked = false, seen = page(); const spots = {}; // 按上
 document.addEventListener('click', e => { if (e.target.closest?.('a[href^="#"]')) linked = true; }, true); main.addEventListener('scroll', () => { if (page() === seen) spots[seen] = main.scrollTop; }, { passive: true });
 motion.swipe(main, { can: () => ['today', 'calendar', 'money'].includes(page()) && !dlg.open, open: n => opens(near(ui.d, n)), commit: n => { ui.d = near(ui.d, n); render(true); main.scrollTop = 0; } });
 motion.slide(main, { done: I.check, del: I.del }, (what, r) => what === 'del' ? act(t('deleted'), () => del(r.dataset.id)) : A.tick({ id: r.dataset.id, d: r.dataset.d }));
-motion.sheet(dlg);
+motion.sheet(dlg); hints.tips(); hints.refresh(main, I.loop, () => !!sync.cfg() && !dlg.open, () => pull(true));
 document.addEventListener('keydown', ev => { const n = { ArrowLeft: -1, ArrowRight: 1 }[ev.key]; if (!n || ev.altKey || ev.ctrlKey || ev.metaKey || dlg.open || /INPUT|TEXTAREA|SELECT/.test(ev.target.tagName) || !['today', 'calendar', 'money'].includes(page())) return; ev.preventDefault(); leaf(near(ui.d, n)); });
 
 /* ---------- 專注計時 ---------- */
@@ -294,7 +300,7 @@ if (!await store.open()) toast(t('err_nostore'));
 function pairing() { const m = location.hash.match(/^#pair=([a-z0-9]{10})$/); if (!m) return null; history.replaceState(null, '', location.pathname); return sync.pair(m[1]).then(() => { LS.set('syncOff', 0); lastErr = ''; state(); render(true); toast(t('st_ok', { ago: t('justNow') })); }, e => toast(why(e))); }
 const shared = new URLSearchParams(location.search); if (shared.size) history.replaceState(null, '', location.pathname + location.hash);
 state(); cmd.value = shared.get('text') || LS.get('draft', ''); if (shared.get('text')) cbar.classList.add('open'); render(true); motion.enter(main); if (LS.get('focus', null)) beat();
-addEventListener('hashchange', () => { const y = linked ? 0 : spots[page()] || 0; linked = false; seen = page(); if (dlg.open) dlg.close(); if (page() === 'prefs') aiState(); if (pairing()) return; if (quietNav) return quietNav = false; ui.q = ''; if (page() === 'notes') ui.note = null; cbar.classList.remove('open'); render(true); main.scrollTop = y; motion.enter(main); }); addEventListener('pagehide', flush);
+addEventListener('hashchange', () => { const y = linked ? 0 : spots[page()] || 0; linked = false; seen = page(); if (dlg.open) A.close(); if (page() === 'prefs') aiState(); if (pairing()) return; if (quietNav) return quietNav = false; ui.q = ''; if (page() === 'notes') ui.note = null; cbar.classList.remove('open'); render(true); main.scrollTop = y; motion.enter(main); }); addEventListener('pagehide', flush);
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); ui.install = e; if (page() === 'prefs') render(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); else { pull(); fetchInvoices(); } }); addEventListener('online', () => pull()); setInterval(() => document.hidden || pull(), 6e4);
 /** 第一次打開,先問要用哪些功能。會先同步,免得在別台裝置挑過了又問一次。直接關掉就用打勾的那幾個。 */

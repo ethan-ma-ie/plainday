@@ -35,6 +35,7 @@ I wanted a planner I could speak to, on both my phone and laptop, with to-dos, p
 
 ## What’s new
 
+- **0.14.0**: Gaps found by checking the app against 15 common interface patterns. Icons show their name on hover (long press on phones). With sync set up, pull down on a phone to sync. Closing a half-filled form offers “Keep editing”. Text you type into a day shows “Saved” once it is stored. Vision board photos open full screen and can play. An open notebook shows where you are.
 - **0.13.0**: Search, to-do colors, a paper look, text sizes and keyboard shortcuts. A lighter timeline, larger buttons on phones, no text below 13px, and switches you can tap anywhere on the row. Going back returns to where you were, and keyboard focus is kept. Every page was checked with axe-core.
 - **0.12.0**: The assistant no longer counts days itself: days left are worked out by the app, including for dates in your question. Cleaner layout for the calendar, projects, settings and the phone’s Today page, a progress ring for today’s tasks, and one consistent set of animations. With animations off or “reduce motion” on, only short fades remain.
 - **0.11.0**: Holidays for 11 more countries. Time zones: detected automatically, chosen by city, with optional conversion of upcoming events when you move or travel.
@@ -173,6 +174,7 @@ node --test
 | `vendor/web-llm.js` | [WebLLM](https://github.com/mlc-ai/web-llm) 0.2.89, Apache-2.0 |
 | `js/views.js`, `js/pages.js`, `js/tools.js`, `js/app.js` | Pages, optional tools, events |
 | `js/motion.js`, `js/doodles.js` | Motion, drawings |
+| `js/hints.js` | Icon names, pull to sync, saved mark, photo viewer |
 | `server.js`, `monitor/` | Local server, computer status |
 
 To add a language, translate a copy of `lang/en.js`, then add it to `LANGS` in `js/i18n.js` and `FILES` in `sw.js`. Before a release, raise the version in both `package.json` and `sw.js`.

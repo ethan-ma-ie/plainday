@@ -271,4 +271,11 @@ export default {
   kTurn: "前後にめくる",
   skip: "本文へ移動",
   close: "閉じる",
+  notSaved: "保存していません",
+  reopen: "編集に戻る",
+  photoN: "写真 {n} / {all}",
+  playPic: "再生",
+  prevPic: "前の写真",
+  nextPic: "次の写真",
+  crumbAt: "現在の場所",
 };

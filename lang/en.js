@@ -315,4 +315,11 @@ export default {
   kTurn: "Turn the page",
   skip: "Skip to content",
   close: "Close",
+  notSaved: "Not saved",
+  reopen: "Keep editing",
+  photoN: "Photo {n} of {all}",
+  playPic: "Play",
+  prevPic: "Previous photo",
+  nextPic: "Next photo",
+  crumbAt: "You are here",
 };
