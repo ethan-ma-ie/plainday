@@ -16,6 +16,7 @@ import { FORM, arrange, syncGuide, toolPicks, water, placeForm, zoneForm, cityFo
 import { CITIES, device, picked, zone, cityName, shifts, travelled, offset, regionOf } from './zone.js';
 import * as ai from './ai.js';
 import * as recap from './recap.js';
+import { context, left } from './now.js';
 import * as voice from './voice.js';
 import * as sync from './sync.js';
 import * as auto from './autosave.js';
@@ -32,10 +33,10 @@ function render(force, move) {
   const f = document.activeElement, inside = main.contains(f) && /INPUT|TEXTAREA|SELECT/.test(f.tagName);
   if (comp || (inside && !force)) { dirty = true; return; } // 正在打字就先不重畫
   dirty = false; flush(); const keep = inside && f.id ? [f.id, f.value, f.selectionStart] : null, y = main.scrollTop, was = move ? motion.snap(main) : null;
-  $('#nav').innerHTML = navHtml(); main.classList.remove('in'); main.innerHTML = V[page()](); main.scrollTop = y; motion.play(main, was); beat();
+  const nv = $('#nav'), at = motion.navAt(nv); nv.innerHTML = navHtml(); motion.navGo(nv, at); main.classList.remove('in'); main.innerHTML = V[page()](); main.scrollTop = y; motion.play(main, was); beat();
   if (keep) { const n = document.getElementById(keep[0]); if (n) { n.focus({ preventScroll: true }); if (n.dataset.q != null) n.value = keep[1]; try { n.setSelectionRange(keep[2], keep[2]); } catch {} } }
 }
-function toast(text, act) { const e = $('#toast'); e.innerHTML = `<span>${esc(text)}</span>${act ? `<button data-a="${act}">${t(act)}</button>` : ''}`; e.hidden = false; clearTimeout(tt); if (act !== 'reload') tt = setTimeout(() => e.hidden = true, Math.max(5000, text.length * 130)); }
+function toast(text, act) { const e = $('#toast'); e.innerHTML = `<span>${esc(text)}</span>${act ? `<button data-a="${act}">${t(act)}</button>` : ''}`; e.classList.remove('bye'); e.hidden = false; clearTimeout(tt); if (act !== 'reload') tt = setTimeout(() => { e.classList.add('bye'); tt = setTimeout(() => e.hidden = true, motion.calm() ? 0 : 200); }, Math.max(5000, text.length * 130)); }
 /** 執行一步修改:記下來可以復原,然後重畫。 */
 function act(label, fn) { const n = group(fn); if (n && label) toast(label, 'undo'); render(true, true); return n; }
 const show = html => { dlg.innerHTML = html; if (!dlg.open) dlg.showModal(); };
@@ -62,14 +63,11 @@ async function run(text) {
 }
 
 /* ---------- AI ---------- */
-/** 給助理看的現況,短一點,小模型才讀得完。 */
-const context = () => { const d = today(), L = (x, n) => x.slice(0, n).join(t('sepList')) || '-', late = all('task').filter(x => x.d && !x.rep && !x.done && x.d < d);
-  return [t('cxNow', { d: `${d} ${day(d).toLocaleDateString(lang, { weekday: 'long' })} ${hm()}` }), ...Array.from({ length: 7 }, (_, i) => addDays(d, i)).map(x => [x, tasksOn(x).filter(v => !isDone(v, x))]).filter(x => x[1].length).map(([x, T]) => nice(x) + t('colon') + L(T.map(v => (v.s ? v.s + ' ' : '') + v.t), 8)), late.length && t('late') + t('colon') + L(late.map(x => x.t), 8), t('projects') + t('colon') + L(all('proj').filter(p => !p.off).map(p => `${p.t} ${progress(p)}%${p.due ? ' ' + p.due : ''}`), 6), t('goals') + t('colon') + L(all('goal').map(g => `${g.t} ${+g.pct || 0}%`), 6), ...upcoming(d, 30, 4).map(v => v.d + ' ' + (v.x ? v.x.t : holidayName(v.n, lang)))].filter(Boolean).join('\n').slice(0, 2400); };
 /** 選繁體卻寫成簡體時,請模型改一次。 */
 const write = async (ms, max) => { const s = await ai.ask(ms, max); if (lang !== 'zh-TW' || !ai.simplified(s)) return s; const r = await ai.ask([{ role: 'user', content: t('aiTrad') + '\n\n' + s }], max); return r || s; };
 const say = (sys, text, max) => write([{ role: 'system', content: sys + '\n' + t('aiStyle') }, { role: 'user', content: text }], max);
 const review = key => busy(key, async () => { const f = recap.facts(key); if (!f.shown.length && !f.more.length) throw Error('nodata'); const { k, v } = recap.span(key), sum = await write(recap.prompt(key), 700); if (!sum) throw Error('format'); group(() => upsert(key, { k, d: v, sum, by: ai.label() })); });
-const split = id => busy(id, async () => { const p = get(id), L = ai.lines(await say(t('askSplit'), [p.t, p.note, p.due && t('due') + t('colon') + p.due, (p.steps || []).length && t('haveSteps') + t('colon') + p.steps.map(x => x.t).join(t('sepList'))].filter(Boolean).join('\n'), 300)).filter(x => !(p.steps || []).some(y => y.t === x)).slice(0, 6); if (!L.length) throw Error('format'); act(t('saved'), () => apply([{ op: 'steps', id, add: L.map(x => x.slice(0, 120)) }])); });
+const split = id => busy(id, async () => { const p = get(id), L = ai.lines(await say(t('askSplit'), [p.t, p.note, p.due && t('due') + t('colon') + p.due + ' ' + left(p.due), (p.steps || []).length && t('haveSteps') + t('colon') + p.steps.map(x => x.t).join(t('sepList'))].filter(Boolean).join('\n'), 300)).filter(x => !(p.steps || []).some(y => y.t === x)).slice(0, 6); if (!L.length) throw Error('format'); act(t('saved'), () => apply([{ op: 'steps', id, add: L.map(x => x.slice(0, 120)) }])); });
 const plan = id => busy(id, async () => { const g = get(id), s = await say(t('askPlan', { y: g.y }), [g.t, `${Math.round(+g.pct || 0)}%`, today(), ...all('proj').filter(p => p.g === id).map(p => `${p.t} ${progress(p)}%`)].join('\n'), 500); group(() => patch(id, { plan: s })); });
 async function chat(text, redo) {
   if (ui.busy.chat) return; let id = ui.chat, c = get(id), ms = [...(c.ms || [])]; if (redo) while (ms.length && ms.at(-1).r === 'a') ms.pop(); else ms.push({ r: 'u', c: text }); if (!ms.length) return;
@@ -77,7 +75,7 @@ async function chat(text, redo) {
   ui.busy.chat = 1; render(true); main.scrollTop = 1e9;
   try {
     let L = ms.slice(-8); while (L.length && L[0].r !== 'u') L = L.slice(1);
-    const c = await write([{ role: 'system', content: `${t('aiRole')}\n${t('aiStyle')}\n\n${context()}` }, ...L.map(m => ({ role: m.r === 'u' ? 'user' : 'assistant', content: str(m.c, 1200) }))], 600); if (!c) throw Error('format');
+    const c = await write([{ role: 'system', content: `${t('aiRole')}\n${t('aiStyle')}\n\n${context(ms.findLast(m => m.r === 'u')?.c)}` }, ...L.map(m => ({ role: m.r === 'u' ? 'user' : 'assistant', content: str(m.c, 1200) }))], 600); if (!c) throw Error('format');
     if (S.has(id)) patch(id, { ms: [...ms, { r: 'a', c }].slice(-80), at: Date.now() });
   } catch (e) { toast(why(e)); }
   ui.busy.chat = 0; render(true); if (page() === 'assistant') main.scrollTop = 1e9;
@@ -166,7 +164,7 @@ const A = {
   hab: e => act(null, () => patch(e.id, { days: { [e.d]: (get(e.id).days || {})[e.d] ? 0 : 1 } })), stick: e => act(null, () => patch(e.id, { steps: get(e.id).steps.map((s, i) => i === +e.i ? { ...s, done: !s.done } : s) })), sdel: e => act(t('deleted'), () => patch(e.id, { steps: get(e.id).steps.filter((_, i) => i !== +e.i) })), s2t: e => act(t('planned'), () => newTask({ t: get(e.id).steps[e.i].t, d: today(), p: e.id })),
   split: e => split(e.id), plan: e => plan(e.id), ai: e => review(e.key), pin: e => act(null, () => { const on = !get(e.id).pin; all('goal').forEach(g => g.pin && patch(g.id, { pin: false })); if (on) patch(e.id, { pin: true }); }), photoDel: async e => { await store.blob.del(e.id); const x = ui.imgs.find(v => v.id === e.id); if (x) URL.revokeObjectURL(x.url); ui.imgs = ui.imgs.filter(v => v !== x); render(true); },
   copy: e => copy(get(e.id).t), talk: e => { const s = get(e.id).t; A.nchat(); go('assistant'); chat(s); }, nchat: () => { ui.chat = put(newId('c'), { k: 'chat', t: '', ms: [], at: Date.now() }); render(true); $('#ci')?.focus(); }, ochat: e => { ui.chat = e.id; render(true); }, mcopy: e => copy(get(ui.chat).ms[e.i].c), msave: e => act(t('saved'), () => put(newId('n'), { k: e.m, t: get(ui.chat).ms[e.i].c, at: Date.now(), src: t('assistant') })), redo: () => chat('', true),
-  collect, look: e => { LS.set('look', e.m); applyLook(); render(true, true); }, pics: e => { LS.set('pics', +e.m); render(true, true); }, motion: e => { LS.set('motion', +e.m); render(true, true); }, lang: e => { LS.set('lang', e.m); setLang(e.m); words(); state(); render(true); }, ws: e => { LS.set('ws', +e.m); render(true, true); },
+  collect, look: e => { LS.set('look', e.m); applyLook(); render(true, true); }, pics: e => { LS.set('pics', +e.m); render(true, true); }, motion: e => { LS.set('motion', +e.m); document.documentElement.classList.toggle('calm', !+e.m); render(true, true); }, lang: e => { LS.set('lang', e.m); setLang(e.m); words(); state(); render(true); }, ws: e => { LS.set('ws', +e.m); render(true, true); },
   syncNow: () => pull(true), syncGuide: () => show(syncGuide()), syncOff: async () => { await sync.disconnect(); LS.set('syncOff', 1); lastErr = ui.syncErr = ''; state(); render(true); }, place: () => show(placeForm()), placeSet: e => { dlg.close(); act(t('saved'), () => upsert('tools', { k: 'tools', reg: e.id })); }, placeOwn: () => { dlg.close(); upsert('tools', { k: 'tools', reg: '' }); toPlace(); }, citySet: e => { dlg.close(); setZone(e.id, 1); }, zoneShift: () => { const { z, L } = ui.zone; dlg.close(); putZone(z, L); }, zoneKeep: () => { dlg.close(); putZone(ui.zone.z, []); }, zoneNo: () => { dlg.close(); render(true); }, aiGet: e => { if (!ui.busy.aiGet) aiGet(e.id); }, aiStop: () => ai.stop(), aiPick: e => { ai.use({ kind: 'web', id: e.id }); render(true); }, aiDrop: async e => { if (!confirm(t('aiDropAsk'))) return; await ai.remove(e.id).catch(x => toast(why(x))); await aiState(); }, aiAuto: e => { LS.set('aiAuto', +e.m); render(true); autoRecap(); }, ollOff: () => { ai.use(null); render(true); }, ollList: () => { const base = $('#o-b').value.trim(); ui.oll = { base }; return busy('ollList', async () => { ui.oll.L = await ai.models(base); if (!ui.oll.L.length) throw Error('model'); }); },
   alert: async e => { const on = +e.m; LS.set('alert', on); render(true, true); if (!on) return; if (!('Notification' in window)) return toast(t('alertNone')); const p = Notification.permission === 'default' ? await Notification.requestPermission() : Notification.permission; if (p !== 'granted') { LS.set('alert', 0); render(true, true); if (p === 'denied') toast(t('alertBlocked')); } }, ics: () => download(NAME + '.ics', ics([...all('task').filter(x => !x.done), ...all('cd').map(x => ({ id: x.id, t: x.t, d: x.y === 2 ? nextDate(x, today()) : x.d, rep: x.y === 1 ? 'yearly' : null, place: x.loc, about: x.note }))], new Date(), picked()), 'text/calendar'), icsOne: e => download(NAME + '.ics', ics([{ id: e.id, ...get(e.id) }], new Date(), picked()), 'text/calendar'), install: async () => { const p = ui.install; ui.install = null; await p.prompt(); render(true); },
   bkPick: async () => { try { const n = await auto.pick(); if (n === null) return; dlg.close(); toast(n ? t('restored', { n }) : t('bkOn')); render(true); } catch (e) { toast(t(e.message === 'bad' ? 'bkBad' : 'bkErr')); } }, bkAllow: async () => { if (await auto.allow()) { dlg.close(); render(true); } else toast(t('bkAsk')); }, bkStop: () => auto.stop(),

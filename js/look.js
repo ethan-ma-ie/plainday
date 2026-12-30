@@ -17,4 +17,5 @@ function applyLook() {
   root.dataset.look = p ? (p.dark ? 'gray' : 'white') : v; for (const k of ['bg', 'soft', 'line', 'mid', 'mute', 'ink', 'inv']) p ? root.style.setProperty('--' + k, p[k]) : root.style.removeProperty('--' + k);
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', p ? p.bg : { white: '#ffffff', gray: '#242424', black: '#000000' }[v]);
 }
+try { document.documentElement.classList.toggle('calm', localStorage.getItem('plainday.motion') === '0'); } catch {}
 applyLook(); matchMedia('(prefers-color-scheme:dark)').addEventListener('change', applyLook);

@@ -32,6 +32,7 @@
 
 ## 新功能
 
+- **0.12.0**：助理不再自己算天數，剩幾天由程式算好，問題裡提到的日期也會算。重新整理月曆、專案、設定和手機的今天頁，待辦加上進度圈，動畫統一節奏。關掉動畫，或系統開了「減少動態效果」時，只留很短的淡入。
 - **0.11.0**：多 11 個國家的節日。時區會自動判斷，可以選城市，搬家或出國時可以換算還沒到的行程。
 - **0.10.0**：AI 改成在自己電腦上執行的開源模型，拿掉要付費金鑰的 AI 服務，裝置上存過的金鑰會一起刪除。加上週、月、年總結、可以換月份的心情月曆、兩欄的設定頁。修好目標年份被擋住。
 - **0.9.1**：同步的欄位寫明要填什麼。
@@ -163,6 +164,7 @@ node --test
 | `js/merge.js`、`js/store.js`、`js/sync.js` | 資料、儲存、同步 |
 | `js/ai.js`、`js/brain.js` | 在裝置上執行開源模型 |
 | `js/recap.js` | 計算總結的數字 |
+| `js/now.js` | 給助理看的現況，剩幾天先算好 |
 | `vendor/web-llm.js` | [WebLLM](https://github.com/mlc-ai/web-llm) 0.2.89，Apache-2.0 |
 | `js/views.js`、`js/pages.js`、`js/tools.js`、`js/app.js` | 頁面、小工具和操作 |
 | `js/motion.js`、`js/doodles.js` | 動畫、手繪圖 |
@@ -172,6 +174,6 @@ node --test
 
 ## 致謝
 
-參考了這些專案的想法，沒有複製程式碼：[Super Productivity](https://github.com/super-productivity/super-productivity)、[tududi](https://github.com/chrisvel/tududi)、[Mindwtr](https://github.com/dwongdev/Mindwtr)、[ccusage](https://github.com/ryoppippi/ccusage)、[chrono](https://github.com/wanasit/chrono)。
+參考了這些專案的想法，沒有複製程式碼：[Super Productivity](https://github.com/super-productivity/super-productivity)、[tududi](https://github.com/chrisvel/tududi)、[Mindwtr](https://github.com/dwongdev/Mindwtr)、[ccusage](https://github.com/ryoppippi/ccusage)、[chrono](https://github.com/wanasit/chrono)。動畫的節奏參考 [motion-design-skills](https://github.com/iart-ai/motion-design-skills)。
 
 [MIT](LICENSE)

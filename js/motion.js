@@ -24,7 +24,7 @@ const rows = root => root.querySelectorAll('.t[data-id],.nt[data-id],.pj[data-id
 export function snap(main) {
   if (calm()) return null; const m = new Map(), sec = new Map(); for (const s of main.querySelectorAll('section')) sec.set(title(s), s.getBoundingClientRect().top);
   for (const r of rows(main)) { const b = r.getBoundingClientRect(), s = r.closest('section'); m.set(r.dataset.id, { top: b.top, rel: b.top - (s ? s.getBoundingClientRect().top : 0), box: b, done: r.classList.contains('done'), node: r }); }
-  return { m, sec, pg: [...main.querySelectorAll('.pg i')].map(i => i.style.width), seg: [...main.querySelectorAll('.seg')].map(s => [s.dataset.k, s.style.getPropertyValue('--n')]) };
+  return { m, sec, pg: [...main.querySelectorAll('.pg i')].map(i => i.style.width), ring: main.querySelector('.ring')?.style.getPropertyValue('--p'), seg: [...main.querySelectorAll('.seg')].map(s => [s.dataset.k, s.style.getPropertyValue('--n')]) };
 }
 export function play(main, was) {
   if (!was) return; const go = (e, f, ms = 420) => e.animate(f, { duration: ms, easing: EASE }), h = innerHeight, near = y => y > -200 && y < h + 200;
@@ -35,10 +35,18 @@ export function play(main, was) {
   }
   for (const o of was.m.values()) if (near(o.top) && !o.node.dataset.gone) { const g = o.node.cloneNode(true); g.className += ' ghost'; g.inert = true; g.style.cssText = `left:${o.box.left}px;top:${o.box.top}px;width:${o.box.width}px`; document.body.append(g); go(g, [{ opacity: 1 }, { opacity: 0, transform: 'scale(.97)' }], 200).finished.finally(() => g.remove()); }
   const pg = [...main.querySelectorAll('.pg i')]; if (pg.length === was.pg.length) pg.forEach((i, n) => was.pg[n] !== i.style.width && go(i, [{ width: was.pg[n] }, { width: i.style.width }], 600));
+  const rg = main.querySelector('.ring'), p = rg?.style.getPropertyValue('--p'); if (rg && was.ring != null && was.ring !== p) { go(rg.querySelector('.rg'), [{ strokeDashoffset: 1 - was.ring }, { strokeDashoffset: 1 - p }], 500); if (+p === 1) { rg.classList.add('pop'); main.querySelector('.dayart')?.classList.add('cheer'); } }
   for (const s of main.querySelectorAll('.seg')) { const o = was.seg.find(x => x[0] === s.dataset.k), n = s.style.getPropertyValue('--n'); if (o && o[1] !== n) go(s.firstElementChild, [{ transform: `translateX(${o[1] * 100}%)` }, { transform: `translateX(${n * 100}%)` }], 340); }
 }
 /** 換到別的頁面:內容一段一段浮上來。 */
-let inT; export function enter(main) { main.classList.remove('in'); if (calm()) return; void main.offsetWidth; main.classList.add('in'); clearTimeout(inT); inT = setTimeout(() => main.classList.remove('in'), 1600); }
+let inT; export function enter(main) { main.classList.remove('in'); if (calm()) return; void main.offsetWidth; main.classList.add('in'); count(main); clearTimeout(inT); inT = setTimeout(() => main.classList.remove('in'), 1600); }
+/** 選單換一項時,底色從舊的那一項滑過去。 */
+const spot = nav => [...nav.querySelectorAll('a[aria-current]')].find(a => a.offsetWidth);
+export const navAt = nav => { const a = spot(nav), b = a?.getBoundingClientRect(); return b && { h: a.getAttribute('href'), x: b.left, y: b.top }; };
+export function navGo(nav, was) { const a = spot(nav); if (!a || !was || calm() || a.getAttribute('href') === was.h) return; const b = a.getBoundingClientRect(); a.animate([{ transform: `translate(${was.x - b.left}px,${was.y - b.top}px)` }, { transform: 'none' }], { duration: 380, easing: EASE, pseudoElement: '::before' }); }
+/** 大數字從少數到多。結束時一定放回原本的字。 */
+export const tally = (text, k) => text.replace(/\d[\d,]*(\.\d+)?/, m => { const f = (m.split('.')[1] || '').length, v = +m.replace(/,/g, '') * k; return m.includes(',') || v >= 1000 ? v.toLocaleString('en-US', { minimumFractionDigits: f, maximumFractionDigits: f }) : v.toFixed(f); });
+function count(main) { for (const e of main.querySelectorAll('.sum strong')) { const s = e.textContent; let t0; e.style.minWidth = e.offsetWidth + 'px'; const step = n => { t0 ??= n; const k = Math.min(1, (n - t0) / 600); if (!e.isConnected) return; e.textContent = k < 1 ? tally(s, out(k)) : s; if (k < 1) requestAnimationFrame(step); else e.style.minWidth = ''; }; requestAnimationFrame(step); } }
 /** 從月曆的一格放大成那一天。 */
 export function zoom(main, from, fn) {
   if (calm() || !document.startViewTransition || !from) return fn(); from.style.viewTransitionName = 'page';

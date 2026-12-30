@@ -32,6 +32,7 @@ I wanted a planner I could speak to, on both my phone and laptop, with to-dos, p
 
 ## What’s new
 
+- **0.12.0**: The assistant no longer counts days itself: days left are worked out by the app, including for dates in your question. Cleaner layout for the calendar, projects, settings and the phone’s Today page, a progress ring for today’s tasks, and one consistent set of animations. With animations off or “reduce motion” on, only short fades remain.
 - **0.11.0**: Holidays for 11 more countries. Time zones: detected automatically, chosen by city, with optional conversion of upcoming events when you move or travel.
 - **0.10.0**: AI now runs on your own computer with open-source models. Services that need a paid key are gone, and keys stored on the device are deleted. Also new: week, month and year summaries, a mood calendar you can page through, and a two-column settings page. Fixed the cut-off year on Goals.
 - **0.9.1**: The sync form explains what to enter in each field.
@@ -163,6 +164,7 @@ node --test
 | `js/merge.js`, `js/store.js`, `js/sync.js` | Records, storage, sync |
 | `js/ai.js`, `js/brain.js` | Runs open-source models on the device |
 | `js/recap.js` | Counts the numbers in summaries |
+| `js/now.js` | The plan summary the assistant reads, with days left worked out |
 | `vendor/web-llm.js` | [WebLLM](https://github.com/mlc-ai/web-llm) 0.2.89, Apache-2.0 |
 | `js/views.js`, `js/pages.js`, `js/tools.js`, `js/app.js` | Pages, optional tools, events |
 | `js/motion.js`, `js/doodles.js` | Motion, drawings |
@@ -172,6 +174,6 @@ To add a language, translate a copy of `lang/en.js`, then add it to `LANGS` in `
 
 ## Thanks
 
-These projects shaped the ideas. No code was copied: [Super Productivity](https://github.com/super-productivity/super-productivity), [tududi](https://github.com/chrisvel/tududi), [Mindwtr](https://github.com/dwongdev/Mindwtr), [ccusage](https://github.com/ryoppippi/ccusage), [chrono](https://github.com/wanasit/chrono).
+These projects shaped the ideas. No code was copied: [Super Productivity](https://github.com/super-productivity/super-productivity), [tududi](https://github.com/chrisvel/tududi), [Mindwtr](https://github.com/dwongdev/Mindwtr), [ccusage](https://github.com/ryoppippi/ccusage), [chrono](https://github.com/wanasit/chrono). Animation timing follows the advice in [motion-design-skills](https://github.com/iart-ai/motion-design-skills).
 
 [MIT](LICENSE)
