@@ -23,7 +23,10 @@
 - **開源 AI**：在電腦的瀏覽器裡執行千問 Qwen3.5，不用帳號和金鑰，計劃內容不會傳出去。可以寫日、週、月、年總結，拆專案步驟，規劃目標，回答計劃的問題。
 - **總結**：完成和沒完成的件數、習慣、專注時間、心情、花費由程式計算，沒有 AI 也看得到。可以設定打開時自動寫上週、上個月、去年的總結。
 - **日記**：每月心情月曆，可以看以前的月份。
-- **外觀**：雪白、灰色、黑色、淡紫色，也可以自己輸入色號。
+- **外觀**：雪白、米白、灰色、黑色、淡紫色，也可以自己輸入色號。字有三種大小。
+- **搜尋**：一次找待辦、專案、目標、筆記、日記和花費。電腦按 `Ctrl K`，手機按今天頁的放大鏡。
+- **待辦顏色**：每件待辦可以選 6 種顏色，時間表和月曆會跟著變。
+- **鍵盤快速鍵**：`N` 新增、`T` 回今天、`1`–`9` 換頁、`Ctrl Z` 復原，按 `?` 看全部。可以關掉。
 - **自動備份**：電腦版 Chrome 和 Edge 可以選一個資料夾，計劃有改動就自動存檔。清掉瀏覽器資料後，重選同一個資料夾會讀回計劃。照片不包含。
 - **語音按鈕**：在「設定」開關。關掉後，手機下方的麥克風會變成打字用的「＋」。
 - **調整今天頁**：開關各個區塊，也可以換順序。
@@ -32,6 +35,7 @@
 
 ## 新功能
 
+- **0.13.0**：搜尋、待辦顏色、米白外觀、字的大小、鍵盤快速鍵。時間表改成淺底，手機的按鈕放大，最小的字放大到 13px，開關整列都能按。按上一頁會回到原本看的位置，用鍵盤操作時不會跳掉。用 axe-core 檢查過每一頁。
 - **0.12.0**：助理不再自己算天數，剩幾天由程式算好，問題裡提到的日期也會算。重新整理月曆、專案、設定和手機的今天頁，待辦加上進度圈，動畫統一節奏。關掉動畫，或系統開了「減少動態效果」時，只留很短的淡入。
 - **0.11.0**：多 11 個國家的節日。時區會自動判斷，可以選城市，搬家或出國時可以換算還沒到的行程。
 - **0.10.0**：AI 改成在自己電腦上執行的開源模型，拿掉要付費金鑰的 AI 服務，裝置上存過的金鑰會一起刪除。加上週、月、年總結、可以換月份的心情月曆、兩欄的設定頁。修好目標年份被擋住。
@@ -165,6 +169,7 @@ node --test
 | `js/ai.js`、`js/brain.js` | 在裝置上執行開源模型 |
 | `js/recap.js` | 計算總結的數字 |
 | `js/now.js` | 給助理看的現況，剩幾天先算好 |
+| `js/find.js` | 搜尋和快速鍵一覽 |
 | `vendor/web-llm.js` | [WebLLM](https://github.com/mlc-ai/web-llm) 0.2.89，Apache-2.0 |
 | `js/views.js`、`js/pages.js`、`js/tools.js`、`js/app.js` | 頁面、小工具和操作 |
 | `js/motion.js`、`js/doodles.js` | 動畫、手繪圖 |
@@ -174,6 +179,6 @@ node --test
 
 ## 致謝
 
-參考了這些專案的想法，沒有複製程式碼：[Super Productivity](https://github.com/super-productivity/super-productivity)、[tududi](https://github.com/chrisvel/tududi)、[Mindwtr](https://github.com/dwongdev/Mindwtr)、[ccusage](https://github.com/ryoppippi/ccusage)、[chrono](https://github.com/wanasit/chrono)。動畫的節奏參考 [motion-design-skills](https://github.com/iart-ai/motion-design-skills)。
+參考了這些專案的想法，沒有複製程式碼：[Super Productivity](https://github.com/super-productivity/super-productivity)、[tududi](https://github.com/chrisvel/tududi)、[Mindwtr](https://github.com/dwongdev/Mindwtr)、[ccusage](https://github.com/ryoppippi/ccusage)、[chrono](https://github.com/wanasit/chrono)。動畫的節奏參考 [motion-design-skills](https://github.com/iart-ai/motion-design-skills)，操作細節參考 [Web Interface Guidelines](https://github.com/vercel-labs/web-interface-guidelines)，並用 [axe-core](https://github.com/dequelabs/axe-core) 檢查。
 
 [MIT](LICENSE)

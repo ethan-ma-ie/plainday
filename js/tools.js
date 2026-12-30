@@ -6,7 +6,7 @@ import { REGIONS, holidayName, years } from './holidays.js';
 import { CITIES, device, picked, zone, cityName, utc, offset, allZones, guessRegion } from './zone.js';
 import { CATS } from './money.js';
 import { cash } from './cash.js';
-import { BLOCK, extra as EXTRA, I, esc, num, seq, btn, ico, adder, seg, foot } from './views.js';
+import { BLOCK, extra as EXTRA, I, esc, num, seq, btn, ico, adder, tog, foot } from './views.js';
 
 const ICON = { cd: 'glass', water: 'drop', med: 'pill', shop: 'cart', tpl: 'proj', fix: 'loop', tasks: 'check', habits: 'grid', timeline: 'timer', three: 'note', daylog: 'book' };
 const NAMES = { tasks: 'tasks', habits: 'habits', timeline: 'timeline', three: 'three', daylog: 'daylog' };
@@ -52,7 +52,7 @@ export const placeForm = () => { const L = nearby(); return `<div class="f"><h2 
 export const cityForm = r => `<div class="f"><h2 tabindex="-1" autofocus>${t('whichCity')}</h2><p class="mute">${t('cityNear')}</p><div class="chips">${CITIES[r].map(c => btn('citySet', esc(zoneName(c[0])), `data-id="${c[0]}"`)).join('')}</div><div class="row end">${btn('zoneNo', t('zoneNo'))}</div></div>`;
 /** asked:因為換地區才問的,可以只換節日不換時區。away:裝置自己換了時區。 */
 export const zoneForm = (from, to, L, asked, away) => { const c = cityName(to, lang), x = L[0]; return `<div class="f"><h2 tabindex="-1" autofocus>${t(away ? 'zoneTrip' : 'zoneTo', { c: esc(c) })}</h2><p>${esc(zoneName(from))} → ${esc(zoneName(to))}</p>${x ? `<p>${t('zoneTasks', { n: L.length })}</p><p class="mute">${esc(x.t)}　${x.was} → ${nice(x.d)} ${x.s}</p><p class="mute">${t('zoneRep')}</p>` : ''}<div class="row end">${asked ? btn('zoneNo', t('zoneNo')) : ''}${x ? btn('zoneKeep', t('zoneKeep')) + btn('zoneShift', t('zoneShift'), '', 'ink') : btn('zoneKeep', t('zoneYes'), '', 'ink')}</div></div>`; };
-EXTRA.prefs = () => { const r = region(), Y = years(r); return `<section id="hol"><h2>${t('regionSec')}</h2><label class="opt"><span>${t('region')}</span>${regionSelect('reg', r)}</label><label class="opt"><span>${t('zone')}</span>${zoneSelect()}</label>${r ? `<div class="opt"><span>${t('festivals')}</span>${seg('fest', [[1, t('on')], [0, t('off')]], get('tools').fest === 0 ? 0 : 1)}</div><p class="mute" style="margin-top:8px">${t(Y.length ? 'holYears' : 'holRule', { y: Y.join(t('sepList')) })}</p>` : ''}</section>`; };
+EXTRA.prefs = () => { const r = region(), Y = years(r); return `<section id="hol"><h2>${t('regionSec')}</h2><label class="opt"><span>${t('region')}</span>${regionSelect('reg', r)}</label><label class="opt"><span>${t('zone')}</span>${zoneSelect()}</label>${r ? `${tog('fest', get('tools').fest !== 0, t('festivals'))}<p class="mute" style="margin-top:8px">${t(Y.length ? 'holYears' : 'holRule', { y: Y.join(t('sepList')) })}</p>` : ''}</section>`; };
 /** 今天頁日期下面那一行,沒有節日和重要日子就不出現。 */
 EXTRA.day = d => { const H = daysOff(d), L = datesOn(d); return H.length + L.length ? `<div class="row big">${H.map(x => `<span class="hn">${badge(x.off)}${esc(holidayName(x.n, lang))}</span>`).join('')}${L.map(x => `<button type="button" class="btn" data-a="cdf" data-id="${esc(x.id)}">${I[x.kind === 'birth' ? 'cake' : 'star']}<span>${esc(x.t)}${x.loc ? ` <small>${esc(x.loc)}</small>` : ''}</span></button>`).join('')}</div>` : ''; };
 /** 月曆格子裡的名稱。 */

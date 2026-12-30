@@ -38,7 +38,7 @@ export function addInvoices(L) {
 /** 有期限、還沒做完的待辦和專案,由近到遠。 */
 export const deadlines = (d, within = 14) => [...all('task').filter(x => x.due && !x.done && !x.rep), ...all('proj').filter(x => x.due && !x.off)].filter(x => x.due <= addDays(d, within)).sort((a, b) => a.due.localeCompare(b.due));
 
-export const newTask = q => put(newId('t'), { k: 'task', t: q.t, d: q.d ?? null, s: q.s || null, e: q.e || null, due: q.due || null, note: q.note || '', rep: q.rep || null, pri: q.pri ? 1 : 0, p: q.p || null, done: false, at: Date.now() });
+export const newTask = q => put(newId('t'), { k: 'task', t: q.t, d: q.d ?? null, s: q.s || null, e: q.e || null, due: q.due || null, note: q.note || '', rep: q.rep || null, pri: q.pri ? 1 : 0, p: q.p || null, c: q.c || null, done: false, at: Date.now() });
 export const toggle = (id, d) => { const x = get(id); return x.rep ? patch(id, { dn: { [d]: isDone(x, d) ? 0 : 1 } }) : patch(id, { done: !x.done, fin: x.done ? null : today() }); };
 
 

@@ -23,7 +23,10 @@ I wanted a planner I could speak to, on both my phone and laptop, with to-dos, p
 - **Open-source AI**: runs Qwen3.5 in your computer’s browser. No account or key, and your plan is not sent anywhere. It writes day, week, month and year summaries, splits projects into steps, drafts goal plans and answers questions about your plan.
 - **Summaries**: finished and unfinished tasks, habits, focus time, mood and spending are counted by the app, so they show even without AI. You can have last week’s, month’s and year’s summary written when you open Plainday.
 - **Journal**: a monthly mood calendar, with past months.
-- **Looks**: white, gray, black, lilac, or any color code.
+- **Looks**: white, paper, gray, black, lilac, or any color code, in three text sizes.
+- **Search**: to-dos, projects, goals, notes, journal and spending in one place. Press `Ctrl K` on a computer, or the magnifier on Today on a phone.
+- **To-do colors**: pick one of 6 colors for each to-do; the timeline and calendar follow.
+- **Keyboard shortcuts**: `N` new, `T` today, `1`–`9` pages, `Ctrl Z` undo, `?` for the full list. Can be turned off.
 - **Automatic backup**: in Chrome or Edge on a computer, choose a folder and every change is saved there. After clearing browser data, choose the same folder to load your plan again. Photos are not included.
 - **Voice button**: turn it on or off in Settings. When off, the phone’s microphone button becomes a “+” for typing.
 - **Arrange Today**: turn sections on or off and change their order.
@@ -32,6 +35,7 @@ I wanted a planner I could speak to, on both my phone and laptop, with to-dos, p
 
 ## What’s new
 
+- **0.13.0**: Search, to-do colors, a paper look, text sizes and keyboard shortcuts. A lighter timeline, larger buttons on phones, no text below 13px, and switches you can tap anywhere on the row. Going back returns to where you were, and keyboard focus is kept. Every page was checked with axe-core.
 - **0.12.0**: The assistant no longer counts days itself: days left are worked out by the app, including for dates in your question. Cleaner layout for the calendar, projects, settings and the phone’s Today page, a progress ring for today’s tasks, and one consistent set of animations. With animations off or “reduce motion” on, only short fades remain.
 - **0.11.0**: Holidays for 11 more countries. Time zones: detected automatically, chosen by city, with optional conversion of upcoming events when you move or travel.
 - **0.10.0**: AI now runs on your own computer with open-source models. Services that need a paid key are gone, and keys stored on the device are deleted. Also new: week, month and year summaries, a mood calendar you can page through, and a two-column settings page. Fixed the cut-off year on Goals.
@@ -165,6 +169,7 @@ node --test
 | `js/ai.js`, `js/brain.js` | Runs open-source models on the device |
 | `js/recap.js` | Counts the numbers in summaries |
 | `js/now.js` | The plan summary the assistant reads, with days left worked out |
+| `js/find.js` | Search and the shortcut list |
 | `vendor/web-llm.js` | [WebLLM](https://github.com/mlc-ai/web-llm) 0.2.89, Apache-2.0 |
 | `js/views.js`, `js/pages.js`, `js/tools.js`, `js/app.js` | Pages, optional tools, events |
 | `js/motion.js`, `js/doodles.js` | Motion, drawings |
@@ -174,6 +179,6 @@ To add a language, translate a copy of `lang/en.js`, then add it to `LANGS` in `
 
 ## Thanks
 
-These projects shaped the ideas. No code was copied: [Super Productivity](https://github.com/super-productivity/super-productivity), [tududi](https://github.com/chrisvel/tududi), [Mindwtr](https://github.com/dwongdev/Mindwtr), [ccusage](https://github.com/ryoppippi/ccusage), [chrono](https://github.com/wanasit/chrono). Animation timing follows the advice in [motion-design-skills](https://github.com/iart-ai/motion-design-skills).
+These projects shaped the ideas. No code was copied: [Super Productivity](https://github.com/super-productivity/super-productivity), [tududi](https://github.com/chrisvel/tududi), [Mindwtr](https://github.com/dwongdev/Mindwtr), [ccusage](https://github.com/ryoppippi/ccusage), [chrono](https://github.com/wanasit/chrono). Animation timing follows the advice in [motion-design-skills](https://github.com/iart-ai/motion-design-skills), interaction details follow the [Web Interface Guidelines](https://github.com/vercel-labs/web-interface-guidelines), and pages are checked with [axe-core](https://github.com/dequelabs/axe-core).
 
 [MIT](LICENSE)

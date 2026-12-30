@@ -6,9 +6,10 @@ import { CATS, money, parts, spend, invoices, decode, qr, okCode } from './money
 import { TINTS, ART, strokes } from './doodles.js';
 import { cash, CURS } from './cash.js';
 import * as motion from './motion.js';
+import { findForm, findList, keyList } from './find.js';
 import { t, lang, LANGS, NAME, setLang, today, hm, nice, ago, wd } from './i18n.js';
 import { tasksOn, isDone, weekStart, progress, newTask, toggle, newId, apply, str, newSpend, addInvoices, spent, blocks, withBlock, moveBlock, uses, doses, thirsty, runFixed, startFix, TOOLS, KINDS, nextDate, datesOn, upcoming } from './rules.js';
-import { V, I, ui, esc, page, navHtml, taskForm, projForm, restoreForm, askForm, menuForm, mine, PICK, alerts, bkGuide, talks, extra } from './views.js';
+import { V, I, ui, esc, page, navHtml, taskForm, projForm, restoreForm, askForm, menuForm, mine, shown, NAV, PICK, alerts, bkGuide, talks, extra } from './views.js';
 import { spendForm, walletForm, carrierCard, invoiceForm, bookForm, book, inBook, clock, nextArt, running, openTasks } from './pages.js';
 import * as focus from './focus.js';
 import { holidayName } from './holidays.js';
@@ -28,19 +29,22 @@ const why = e => { const k = 'err_' + e?.message, s = t(k); return s === k ? t('
 
 /* ---------- 重畫 ---------- */
 let dirty = false, comp = false, ptr = false, tt;
+/** 重畫會換掉整頁,用鍵盤操作的人要回到原本按的那一顆。 */
+const sig = e => [e.dataset.a, e.classList.contains('tgl') ? '' : e.dataset.m, e.dataset.d, e.dataset.i, e.dataset.n, e.closest('[data-id]')?.dataset.id, e.getAttribute('href')].join('|');
+function refocus(box, s) { if (s) [...box.querySelectorAll('[data-a],a[href]')].find(x => sig(x) === s && x.offsetParent)?.focus({ preventScroll: true }); }
 /** move:清單裡的東西從舊位置滑到新位置。 */
 function render(force, move) {
   const f = document.activeElement, inside = main.contains(f) && /INPUT|TEXTAREA|SELECT/.test(f.tagName);
   if (comp || (inside && !force)) { dirty = true; return; } // 正在打字就先不重畫
   dirty = false; flush(); const keep = inside && f.id ? [f.id, f.value, f.selectionStart] : null, y = main.scrollTop, was = move ? motion.snap(main) : null;
-  const nv = $('#nav'), at = motion.navAt(nv); nv.innerHTML = navHtml(); motion.navGo(nv, at); main.classList.remove('in'); main.innerHTML = V[page()](); main.scrollTop = y; motion.play(main, was); beat();
+  const nv = $('#nav'), at = motion.navAt(nv), box = [nv, main].find(x => x !== f && x.contains(f) && !keep), old = box && f.matches('[data-a],a[href]') ? sig(f) : ''; nv.innerHTML = navHtml(); motion.navGo(nv, at); main.classList.remove('in'); main.innerHTML = V[page()](); main.scrollTop = y; motion.play(main, was); beat(); refocus(box, old); document.title = page() === 'today' ? NAME : `${t(page())} · ${NAME}`;
   if (keep) { const n = document.getElementById(keep[0]); if (n) { n.focus({ preventScroll: true }); if (n.dataset.q != null) n.value = keep[1]; try { n.setSelectionRange(keep[2], keep[2]); } catch {} } }
 }
-function toast(text, act) { const e = $('#toast'); e.innerHTML = `<span>${esc(text)}</span>${act ? `<button data-a="${act}">${t(act)}</button>` : ''}`; e.classList.remove('bye'); e.hidden = false; clearTimeout(tt); if (act !== 'reload') tt = setTimeout(() => { e.classList.add('bye'); tt = setTimeout(() => e.hidden = true, motion.calm() ? 0 : 200); }, Math.max(5000, text.length * 130)); }
+function toast(text, act, ms) { const e = $('#toast'); e.innerHTML = `<span>${esc(text)}</span>${act ? `<button data-a="${act}">${t(act)}</button>` : ''}`; e.classList.remove('bye'); e.hidden = false; clearTimeout(tt); if (act !== 'reload') tt = setTimeout(() => { e.classList.add('bye'); tt = setTimeout(() => e.hidden = true, motion.calm() ? 0 : 200); }, ms || Math.max(act ? 8000 : 5000, text.length * 130)); }
 /** 執行一步修改:記下來可以復原,然後重畫。 */
 function act(label, fn) { const n = group(fn); if (n && label) toast(label, 'undo'); render(true, true); return n; }
 const show = html => { dlg.innerHTML = html; if (!dlg.open) dlg.showModal(); };
-const go = (h, d) => { if (d) ui.d = d; if (page() === h) render(true); else location.hash = h; };
+const go = (h, d) => { linked = true; if (d) ui.d = d; if (page() === h) render(true); else location.hash = h; };
 /* 翻頁:今天翻一天,記帳翻一個月,月曆看現在是週、月還是年。 */
 const unit = () => page() === 'calendar' ? ui.mode : page() === 'money' ? 'month' : 'day';
 function near(d, n, u = unit()) { if (u === 'day') return addDays(d, n); if (u === 'week') return addDays(d, 7 * n); const x = day(d); u === 'month' ? x.setMonth(x.getMonth() + n, 1) : x.setFullYear(x.getFullYear() + n, 0, 1); return iso(x); }
@@ -143,6 +147,8 @@ function setBlocks(L, id, dir) {
   render(true, true); show(arrange()); dlg.scrollTop = y; if (id) (dlg.querySelector(`[data-a="${dir || 'block'}"][data-m="${id}"]:not(:disabled)`) || dlg.querySelector(`[data-a="block"][data-m="${id}"]`))?.focus({ preventScroll: true });
 }
 const A = {
+  skip: () => main.focus(), find: () => { show(findForm()); $('#fq').focus(); }, keyList: () => show(keyList()), keys: e => { LS.set('keys', +e.m); render(true); }, size: e => { LS.set('size', +e.m); applyLook(); render(true, true); }, jump: e => { dlg.close(); go(e.h); },
+  found: e => { dlg.close(); const f = { task: () => A.edit(e), proj: () => A.proj(e), cd: () => A.cdf(e), exp: () => A.sedit(e), habit: () => go('today', today()), day: () => go('today', e.d), goal: () => go('goals'), note: () => { if (page() !== 'notes') { quietNav = linked = true; location.hash = 'notes'; } ui.note = e.b; ui.q = get(e.id).t.slice(0, 60); render(true); main.scrollTop = 0; } }[e.k]; f?.(); },
   undo: () => { toast(t(back() ? 'undone' : 'noUndo')); render(true); }, mic, voice: e => { setVoice(+e.m); render(true, true); }, write: () => { if (cbar.classList.toggle('open')) cmd.focus(); }, reload: () => { ui.sw?.waiting ? ui.sw.waiting.postMessage('go') : location.reload(); },
   day: e => leaf(+e.n ? near(ui.d, +e.n, 'day') : today()), home: () => { if (page() === 'today') leaf(today()); else ui.d = today(); }, go: (e, b) => page() === 'calendar' ? motion.zoom(main, b.closest('.wk>div') || b, () => { ui.d = e.d; location.hash = 'today'; quietNav = true; render(true); main.scrollTop = 0; }) : go('today', e.d), month: (e, b) => { const f = () => { ui.mode = 'month'; go('calendar', e.d); }; page() === 'calendar' ? motion.zoom(main, b.parentElement, f) : f(); }, mode: e => { ui.mode = e.m; render(true, true); motion.enter(main); }, try: e => run(t(e.k)),
   jmon: e => { const n = +e.n, d = new Date(+(ui.jm || today()).slice(0, 4), +(ui.jm || today()).slice(5, 7) - 1 + n, 1); ui.jm = n && iso(d) <= today() ? iso(d).slice(0, 7) : null; render(true); }, lateAll: () => { ui.lateAll = !ui.lateAll; render(true); },
@@ -172,7 +178,10 @@ const A = {
   backup: async () => { const name = `${NAME}-${today()}.json`, text = store.backup(), f = new File([text], name, { type: 'application/json' }); let shared = false; if (auto.device() === 'ios' && navigator.canShare?.({ files: [f] })) try { await navigator.share({ files: [f] }); shared = true; } catch (e) { if (e.name === 'AbortError') return; } if (!shared) download(name, text, 'application/json'); LS.set('bkMan', Date.now()); dlg.close(); toast(t('bkMade')); render(true); },
   bkGuide: () => show(bkGuide()), bkLater: () => { LS.set('bkLater', Date.now()); render(true); }, restore: () => show(restoreForm()), wipe: () => show(askForm(t('wipe'), t('wipeAsk'), 'wipeYes', t('wipe'))), wipeYes: async () => { dlg.close(); await auto.stop(); await sync.disconnect(); LS.set('syncOff', 1); await store.wipe(); ui.imgs = []; state(); toast(t('wiped')); render(true); },
 };
-document.addEventListener('click', ev => { const b = ev.target.closest('[data-a]'); if (!b || b.disabled) return; const own = b.closest('[data-id]'); A[b.dataset.a]?.({ ...own?.dataset, ...b.dataset }, b); });
+document.addEventListener('click', ev => { const b = ev.target.closest('[data-a]'); if (!b || b.disabled) return; const own = b.closest('[data-id]'); A[b.dataset.a]?.({ ...own?.dataset, ...b.dataset }, b); if (b.classList.contains('tgl') && !motion.calm()) document.querySelector(`.tgl[data-a="${b.dataset.a}"][aria-checked="${b.dataset.m === '1'}"] i`)?.animate([{ translate: b.dataset.m === '1' ? '-20px' : '20px' }, { translate: '0' }], { duration: 260, easing: 'cubic-bezier(.32,.72,0,1)', pseudoElement: '::before' }); });
+dlg.addEventListener('input', e => { if (e.target.id === 'fq' && !e.isComposing) $('#fr').innerHTML = findList(e.target.value); }); dlg.addEventListener('compositionend', e => { if (e.target.id === 'fq') $('#fr').innerHTML = findList(e.target.value); });
+dlg.addEventListener('keydown', e => { if (!$('#fq') || e.isComposing || e.keyCode === 229) return; const L = [$('#fq'), ...dlg.querySelectorAll('.fd')], i = L.indexOf(e.target); if (e.key === 'Enter' && i === 0) { e.preventDefault(); L[1]?.click(); } const n = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (n && i >= 0) { e.preventDefault(); L[Math.max(0, Math.min(L.length - 1, i + n))].focus(); } });
+for (const x of ['pointerenter', 'focusin']) $('#toast').addEventListener(x, () => { if (!$('#toast [data-a=reload]')) clearTimeout(tt); }); for (const x of ['pointerleave', 'focusout']) $('#toast').addEventListener(x, () => { if (!$('#toast [data-a=reload]') && !$('#toast').hidden) { clearTimeout(tt); tt = setTimeout(() => $('#toast').hidden = true, 3000); } });
 const F = {
   // 在某一天的頁面加事情:沒寫日期就排在那一天
   task: v => { const q = quick(v, today(), ws()), said = q && (q.d !== today() || q.rep || /今[天日早晚]|today|tonight/i.test(v)); act(null, () => newTask(said ? q : { ...(q || { t: v }), d: ui.d })); if (said && q.d !== ui.d && !q.rep) toast(t('movedTo', { when: nice(q.d) }), 'undo'); },
@@ -192,7 +201,7 @@ const forms = {
   tplf: f => { const x = val('#k-t')?.trim(), L = $('#k-l').value.split('\n').map(v => v.trim().slice(0, 200)).filter(Boolean).slice(0, 40); if (!x) return; if (!L.length) return toast(t('err_fill')); keepTool(f, 'tpl', { t: x, L }); },
   fixf: f => { const x = val('#k-t')?.trim(), amt = Math.round(100 * parseFloat($('#k-a').value.replace(/,/g, ''))) / 100, n = +val('#k-n'), old = f.dataset.id && get(f.dataset.id); if (!x) return; if (!(amt > 0 && amt < 1e9)) return toast(t('noAmount')); keepTool(f, 'fix', { t: x, amt, day: n, c: CATS.includes(val('#k-c')) ? val('#k-c') : 'other', ...(old && old.day === n ? {} : { m: old && old.m > startFix(n, today()) ? old.m : startFix(n, today()) }) }); fixed(); },
   watf: () => { const g = Math.max(1, Math.min(20, Math.round(+val('#k-g')) || 8)), e = +val('#k-e') || 0; dlg.close(); LS.set('watAt', Date.now()); act(t('saved'), () => upsert('tools', { k: 'tools', goal: g, every: e })); if (e && !alerts()) toast(t('watOff')); },
-  edit: f => { const x = val('#e-t')?.trim(); if (!x) return; const id = f.dataset.id, q = { t: x, d: val('#e-d'), s: val('#e-s'), e: val('#e-e'), due: val('#e-u'), note: $('#e-n').value, rep: val('#e-r'), p: val('#e-p'), pri: $('#e-i').checked ? 1 : 0 }; dlg.close(); act(id ? null : t('saved'), () => id ? patch(id, q) : newTask(q)); },
+  edit: f => { const x = val('#e-t')?.trim(); if (!x) return; const id = f.dataset.id, q = { t: x, d: val('#e-d'), s: val('#e-s'), e: val('#e-e'), due: val('#e-u'), note: $('#e-n').value, rep: val('#e-r'), p: val('#e-p'), pri: $('#e-i').checked ? 1 : 0, c: (c => c && c !== 'plain' ? c : null)(f.querySelector('[name=e-c]:checked')?.value) }; dlg.close(); act(id ? null : t('saved'), () => id ? patch(id, q) : newTask(q)); },
   pedit: f => { const x = val('#e-t')?.trim(); if (!x) return; const q = { t: x, due: val('#e-d'), g: val('#e-g'), note: $('#e-n').value, off: $('#e-i').checked ? 1 : 0 }; dlg.close(); act(null, () => patch(f.dataset.id, q)); },
   restore: async () => { const file = $('#r-f').files[0], text = file ? await file.text() : $('#r-t').value; try { const n = store.restore(text); dlg.close(); toast(t('restored', { n })); render(true); pull(); } catch { toast(t('restoreBad')); } },
   olla: () => { const base = $('#o-b').value.trim(), model = $('#o-m').value.trim(); if (!base || !model) return toast(t('err_fill')); ai.use({ kind: 'ollama', base, model }); toast(t('saved')); render(true); },
@@ -216,10 +225,18 @@ main.addEventListener('change', ev => { const e = ev.target; if (e.type === 'ran
 const calm = () => setTimeout(() => { if (ptr) return; flush(); if (dirty) render(); }, 60);
 addEventListener('pointerdown', () => ptr = true, true); for (const x of ['pointerup', 'pointercancel']) addEventListener(x, () => { ptr = false; calm(); }, true); main.addEventListener('focusout', calm);
 document.addEventListener('keydown', ev => { const e = ev.target; if (ev.isComposing || ev.keyCode === 229) return; if (ev.key === 'Enter' && !ev.shiftKey && (e === cmd || e.id === 'ci')) { ev.preventDefault(); e.form.requestSubmit(); } if (ev.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(e.tagName) && !dlg.open) { ev.preventDefault(); cmd.focus(); } if (ev.key === 'Escape') { cbar.classList.remove('open'); if (voice.active()) voice.stop(); } });
+/** 快速鍵。正在打字、開著視窗或在「設定」關掉時不作用。 */
+document.addEventListener('keydown', ev => {
+  if (ev.isComposing || ev.keyCode === 229 || ev.altKey || !LS.get('keys', 1)) return; const typing = /INPUT|TEXTAREA|SELECT/.test(ev.target.tagName), k = ev.key.toLowerCase(), mod = ev.ctrlKey || ev.metaKey;
+  if (mod && k === 'k') { ev.preventDefault(); if (!dlg.open) A.find(); return; } if (typing || dlg.open) return;
+  if (mod) { if (k === 'z' && !ev.shiftKey) { ev.preventDefault(); A.undo(); } return; }
+  const n = +k, p = n ? shown()[n - 1] : null, f = p ? () => go(p[0]) : { n: () => A.new({ d: page() === 'today' ? ui.d : today() }), t: () => { linked = true; ui.d = today(); go('today'); }, '?': A.keyList }[k]; if (f) { ev.preventDefault(); f(); }
+});
 cmd.addEventListener('input', () => LS.set('draft', cmd.value));
 
 /* ---------- 手勢 ---------- */
-let quietNav = false;
+let quietNav = false, linked = false, seen = page(); const spots = {}; // 按上一頁時回到剛才看的位置
+document.addEventListener('click', e => { if (e.target.closest?.('a[href^="#"]')) linked = true; }, true); main.addEventListener('scroll', () => { if (page() === seen) spots[seen] = main.scrollTop; }, { passive: true });
 motion.swipe(main, { can: () => ['today', 'calendar', 'money'].includes(page()) && !dlg.open, open: n => opens(near(ui.d, n)), commit: n => { ui.d = near(ui.d, n); render(true); main.scrollTop = 0; } });
 motion.slide(main, { done: I.check, del: I.del }, (what, r) => what === 'del' ? act(t('deleted'), () => del(r.dataset.id)) : A.tick({ id: r.dataset.id, d: r.dataset.d }));
 motion.sheet(dlg);
@@ -270,14 +287,14 @@ async function scan(file) { try { const L = (await new BarcodeDetector({ formats
 dlg.addEventListener('change', ev => { if (ev.target.id === 'if' && ev.target.files.length) readInvoices([...ev.target.files]).catch(e => toast(why(e))); });
 
 /* ---------- 啟動 ---------- */
-function words() { document.title = NAME; cmd.placeholder = t('cmdPh'); cmd.setAttribute('aria-label', t('cmdLabel')); $('#mic').setAttribute('aria-label', t('speak')); $('#send').setAttribute('aria-label', t('send')); $('#nav').setAttribute('aria-label', t('menu')); }
+function words() { cbar.setAttribute('aria-label', t('cmdLabel')); cmd.placeholder = t('cmdPh'); cmd.setAttribute('aria-label', t('cmdLabel')); $('#mic').setAttribute('aria-label', t('speak')); $('#send').setAttribute('aria-label', t('send')); $('#nav').setAttribute('aria-label', t('menu')); }
 $('#mic').innerHTML = I.mic; $('#mic').onclick = mic; $('#mic').hidden = !talks(); $('#send').innerHTML = I.send; words();
 if (!await store.open()) toast(t('err_nostore'));
 // 電腦上顯示的配對網址是 …/#pair=配對碼。用完就從網址列拿掉。
 function pairing() { const m = location.hash.match(/^#pair=([a-z0-9]{10})$/); if (!m) return null; history.replaceState(null, '', location.pathname); return sync.pair(m[1]).then(() => { LS.set('syncOff', 0); lastErr = ''; state(); render(true); toast(t('st_ok', { ago: t('justNow') })); }, e => toast(why(e))); }
 const shared = new URLSearchParams(location.search); if (shared.size) history.replaceState(null, '', location.pathname + location.hash);
 state(); cmd.value = shared.get('text') || LS.get('draft', ''); if (shared.get('text')) cbar.classList.add('open'); render(true); motion.enter(main); if (LS.get('focus', null)) beat();
-addEventListener('hashchange', () => { if (page() === 'prefs') aiState(); if (pairing()) return; if (quietNav) return quietNav = false; ui.q = ''; if (page() === 'notes') ui.note = null; cbar.classList.remove('open'); render(true); main.scrollTop = 0; motion.enter(main); }); addEventListener('pagehide', flush);
+addEventListener('hashchange', () => { const y = linked ? 0 : spots[page()] || 0; linked = false; seen = page(); if (dlg.open) dlg.close(); if (page() === 'prefs') aiState(); if (pairing()) return; if (quietNav) return quietNav = false; ui.q = ''; if (page() === 'notes') ui.note = null; cbar.classList.remove('open'); render(true); main.scrollTop = y; motion.enter(main); }); addEventListener('pagehide', flush);
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); ui.install = e; if (page() === 'prefs') render(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); else { pull(); fetchInvoices(); } }); addEventListener('online', () => pull()); setInterval(() => document.hidden || pull(), 6e4);
 /** 第一次打開,先問要用哪些功能。會先同步,免得在別台裝置挑過了又問一次。直接關掉就用打勾的那幾個。 */

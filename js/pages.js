@@ -7,7 +7,7 @@ import * as focus from './focus.js';
 import { CATS, code39, okCode } from './money.js';
 import { NAMES, TINTS, doodle } from './doodles.js';
 import { CURS, cur, cash } from './cash.js';
-import { V, I, ui, esc, num, seq, btn, ico, adder, bar, seg, none, foot, has } from './views.js';
+import { V, I, ui, esc, num, seq, btn, ico, adder, bar, seg, tog, none, foot, has } from './views.js';
 import * as ai from './ai.js';
 
 /* ---------- 記帳 ---------- */
@@ -32,7 +32,7 @@ export function walletForm(focus) {
 ${c === 'TWD' ? `<label>${t('carrierCode')}<input id="w-k" value="${esc(w.code || '')}" placeholder="/ABC1234" maxlength="8" autocapitalize="characters" autocomplete="off" spellcheck="false" ${focus ? 'autofocus' : ''}></label><p class="mute">${t('carrierTip')}</p>` : ''}${foot()}</form>`;
 }
 export const carrierCard = () => { const c = get('wallet').code; return `<div class="f"><h2>${t('carrier')}</h2><div class="card">${code39(c)}<b>${esc(c)}</b></div><p class="mute">${t('carrierShow')}</p><div class="row sp">${btn('wallet', t('change'), 'data-focus="1"')}${btn('close', t('done'), '', 'ink')}</div></div>`; };
-export const invoiceForm = () => `<div class="f"><h2>${t('importInv')}</h2><ol><li><a href="https://www.einvoice.nat.gov.tw/" target="_blank" rel="noopener">${t('inv1')}</a></li><li>${t('inv2')}</li><li>${t('inv3')}</li></ol><p class="mute">${t('invTip')}</p>${ui.hello?.mine ? `<div class="opt"><span>${t('autoInv')}</span>${seg('dl', [[1, t('on')], [0, t('off')]], LS.get('dl', 0))}</div><p class="mute">${t('autoInvTip')}</p>` : ''}<div class="row sp">${btn('close', t('cancel'))}<label class="btn ink">${t('pickFile')}<input type="file" id="if" accept=".csv,.txt,text/csv,text/plain" multiple hidden></label></div></div>`;
+export const invoiceForm = () => `<div class="f"><h2>${t('importInv')}</h2><ol><li><a href="https://www.einvoice.nat.gov.tw/" target="_blank" rel="noopener">${t('inv1')}</a></li><li>${t('inv2')}</li><li>${t('inv3')}</li></ol><p class="mute">${t('invTip')}</p>${ui.hello?.mine ? `${tog('dl', LS.get('dl', 0), t('autoInv'))}<p class="mute">${t('autoInvTip')}</p>` : ''}<div class="row sp">${btn('close', t('cancel'))}<label class="btn ink">${t('pickFile')}<input type="file" id="if" accept=".csv,.txt,text/csv,text/plain" multiple hidden></label></div></div>`;
 
 /* ---------- 專注 ---------- */
 export const clock = s => (s >= 3600 ? Math.floor(s / 3600) + ':' : '') + pad(Math.floor(s % 3600 / 60)) + ':' + pad(Math.floor(s % 60));

@@ -1,5 +1,5 @@
 // 在畫面出現之前就套好外觀,避免閃一下白色。淡紫色和自訂色號都是從一個底色算出其他顏色,文字一定看得清楚。
-const LILAC = '#efe9fc';
+const LILAC = '#efe9fc', PAPER = '#f8f3e9', SIZES = [1, 1.12, 1.25];
 /** 'abc'、'#abc'、'#aabbcc' 都轉成 '#aabbcc',不是色號就回傳 null。 */
 function hexOf(s) { const m = String(s || '').normalize('NFKC').trim().toLowerCase().match(/^#?([0-9a-f]{3}|[0-9a-f]{6})$/); return m ? '#' + (m[1].length === 3 ? [...m[1]].map(c => c + c).join('') : m[1]) : null; }
 function palette(hex) {
@@ -13,8 +13,8 @@ function palette(hex) {
 }
 function applyLook() {
   const get = k => { try { return JSON.parse(localStorage.getItem('plainday.' + k)); } catch { return null; } }, l = get('look') || 'white', root = document.documentElement;
-  const v = l === 'auto' ? (matchMedia('(prefers-color-scheme:dark)').matches ? 'gray' : 'white') : l, p = v === 'purple' ? palette(LILAC) : v === 'custom' ? palette(hexOf(get('hue')) || LILAC) : null;
-  root.dataset.look = p ? (p.dark ? 'gray' : 'white') : v; for (const k of ['bg', 'soft', 'line', 'mid', 'mute', 'ink', 'inv']) p ? root.style.setProperty('--' + k, p[k]) : root.style.removeProperty('--' + k);
+  const v = l === 'auto' ? (matchMedia('(prefers-color-scheme:dark)').matches ? 'gray' : 'white') : l, p = v === 'purple' ? palette(LILAC) : v === 'paper' ? palette(PAPER) : v === 'custom' ? palette(hexOf(get('hue')) || LILAC) : null;
+  root.style.setProperty('--z', SIZES[get('size')] || 1); root.dataset.look = p ? (p.dark ? 'gray' : 'white') : v; for (const k of ['bg', 'soft', 'line', 'mid', 'mute', 'ink', 'inv']) p ? root.style.setProperty('--' + k, p[k]) : root.style.removeProperty('--' + k);
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', p ? p.bg : { white: '#ffffff', gray: '#242424', black: '#000000' }[v]);
 }
 try { document.documentElement.classList.toggle('calm', localStorage.getItem('plainday.motion') === '0'); } catch {}
