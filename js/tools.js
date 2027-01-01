@@ -1,14 +1,16 @@
 // 今天頁的小工具、調整今天頁的視窗、GitHub 同步教學。寫法和 views.js 一樣。
 import { all, get } from './store.js';
-import { t, lang, today, nice, NAME } from './i18n.js';
+import { t, lang, today, nice, ago, NAME } from './i18n.js';
 import { BASE, TOOLS, KINDS, blocks, nextDate, doses, region, daysOff, datesOn, upcoming } from './rules.js';
 import { REGIONS, holidayName, years } from './holidays.js';
 import { CITIES, device, picked, zone, cityName, utc, offset, allZones, guessRegion } from './zone.js';
 import { CATS } from './money.js';
+import * as news from './news.js';
+import * as ai from './ai.js';
 import { cash } from './cash.js';
-import { BLOCK, extra as EXTRA, I, esc, num, seq, btn, ico, adder, tog, foot } from './views.js';
+import { BLOCK, extra as EXTRA, I, ui, esc, num, seq, btn, ico, adder, tog, foot, seg } from './views.js';
 
-const ICON = { cd: 'glass', water: 'drop', med: 'pill', shop: 'cart', tpl: 'proj', fix: 'loop', tasks: 'check', habits: 'grid', timeline: 'timer', three: 'note', daylog: 'book' };
+const ICON = { cd: 'glass', water: 'drop', med: 'pill', shop: 'cart', tpl: 'proj', fix: 'loop', news: 'globe', tasks: 'check', habits: 'grid', timeline: 'timer', three: 'note', daylog: 'book' };
 const NAMES = { tasks: 'tasks', habits: 'habits', timeline: 'timeline', three: 'three', daylog: 'daylog' };
 export const label = id => t(NAMES[id] || 'w_' + id);
 const box = (id, body, add) => `<section><div class="row sp"><h2>${label(id)}</h2>${add || ''}</div>${body}</section>`, blank = `<p class="none">`;
@@ -22,6 +24,13 @@ BLOCK.shop = () => { const L = all('buy').sort((a, b) => num(a.ok) - num(b.ok) |
 BLOCK.tpl = d => box('tpl', all('tpl').sort((a, b) => num(a.at) - num(b.at)).map(x => `<div class="t" data-id="${esc(x.id)}"><button class="tx" data-a="tplf"><span>${esc(x.t)}</span><small>${esc((x.L || []).join('、'))}</small></button>${btn('tplGo', t('tplGo'), `data-d="${d}"`)}</div>`).join('') || `${blank}${t('tplNone')}</p>`, more('tplf', t('tplNew')));
 BLOCK.fix = () => { const L = all('fix').sort((a, b) => num(a.day) - num(b.day)); return box('fix', L.map(x => `<div class="t"><button class="tx" data-a="fixf" data-id="${esc(x.id)}"><span>${esc(x.t)}</span><small>${t('fixDay', { n: num(x.day) })} · ${t('cat_' + x.c)}</small></button><b class="amt">${cash(num(x.amt))}</b></div>`).join('') + (L.length ? `<p class="mute" style="margin-top:8px">${t('fixSum', { n: cash(L.reduce((n, x) => n + num(x.amt), 0)) })}</p>` : `${blank}${t('fixNone')}</p>`), more('fixf', t('fixNew'))); };
 
+/** 每日頭條。只在今天那一頁出現。 */
+BLOCK.news = d => {
+  if (d !== today()) return ''; const T = news.topics(), k = T.includes(ui.news) ? ui.news : T[0], c = news.cache(), L = (c.lang === lang && c.L[k]) || [], M = news.said(lang), load = ui.busy.news, all6 = L.length && L.every(x => M[x.u]);
+  return box('news', `${T.length > 1 ? seg('newsTab', T.map(x => [x, t('nw_' + x)]), k) : ''}<div class="nws">${L.map((x, i) => `<article class="nw"><a href="${esc(x.u)}" target="_blank" rel="noopener noreferrer"><b>${esc(M[x.u] || x.t)}</b>${M[x.u] ? `<span>${esc(x.t)}</span>` : x.s ? `<span>${esc(x.s)}</span>` : ''}<small>${esc(x.src)}${x.at ? ' · ' + ago(x.at) : ''}</small></a>${ico('newsTodo', 'plus', t('nwTodo'), `data-m="${k}" data-i="${i}"`)}</article>`).join('') || `${blank}${t(load ? 'nwLoad' : ui.newsErr ? 'nwErr' : 'nwNone')}</p>`}</div>
+${L.length ? `<div class="row" style="margin-top:12px">${ai.ready() ? (all6 ? '' : btn('newsAi', ui.busy.newsAi ? t('writing') : t('nwAi'), `data-m="${k}" ${ui.busy.newsAi ? 'disabled' : ''}`)) : ai.phone() ? '' : `<a class="btn" href="#prefs">${t('aiSetup')}</a>`}<small class="mute">${load ? t('nwLoad') : ui.newsErr ? t('nwErr') : t('nwAt', { ago: ago(c.at) })}</small></div>${L.some(x => M[x.u]) ? `<small class="mute">${t('nwBy')}</small>` : ''}` : ''}`, `<div class="row">${ico('newsGo', 'loop', t('nwGo'), load ? 'disabled' : '')}${ico('newsf', 'set', t('nwSet'))}</div>`);
+};
+
 /* ---------- 小視窗 ---------- */
 const kill = id => id ? ico('kill', 'del', t('remove'), `data-id="${esc(id)}"`) : '', head = (form, id, title) => `<form class="f" data-form="${form}" data-id="${esc(id || '')}"><h2>${title}</h2>`;
 const name = (x, ph) => `<label>${t('name')}<input id="k-t" value="${esc(x.t || '')}" placeholder="${esc(ph)}" maxlength="200" autocomplete="off" required></label>`;
@@ -30,6 +39,7 @@ export const FORM = {
   medf: id => { const x = id ? get(id) : {}; return head('medf', id, t(id ? 'editTask' : 'medNew')) + name(x, t('medPh')) + `<fieldset><legend>${t('medTimes')}</legend><div class="pair">${seq(4, i => `<input type="time" name="k-s" aria-label="${t('medTimes')} ${i + 1}" value="${esc((x.s || [])[i] || (id || i ? '' : '08:00'))}">`).join('')}</div></fieldset><p class="mute">${t('medTip')}</p>${foot(kill(id))}</form>`; },
   tplf: id => { const x = id ? get(id) : {}; return head('tplf', id, t(id ? 'editTask' : 'tplNew')) + name(x, t('tplPh')) + `<label>${t('tplList')}<textarea id="k-l" rows="6" placeholder="${esc(t('tplListPh'))}" required>${esc((x.L || []).join('\n'))}</textarea></label>${foot(kill(id))}</form>`; },
   fixf: id => { const x = id ? get(id) : { c: 'home', day: 1 }; return head('fixf', id, t(id ? 'editTask' : 'fixNew')) + name(x, t('fixPh')) + `<div class="pair"><label>${t('amount')}<input id="k-a" inputmode="decimal" value="${esc(x.amt || '')}" required></label><label>${t('fixOn')}<select id="k-n">${seq(31, i => `<option ${num(x.day) === i + 1 ? 'selected' : ''}>${i + 1}</option>`).join('')}</select></label></div><label>${t('category')}<select id="k-c">${CATS.map(c => `<option value="${c}" ${x.c === c ? 'selected' : ''}>${t('cat_' + c)}</option>`).join('')}</select></label><p class="mute">${t('fixTip')}</p>${foot(kill(id))}</form>`; },
+  newsf: () => { const T = news.topics(); return head('newsf', '', t('nwSet')) + `<div class="picks">${news.TOPICS.map(k => `<label><input type="checkbox" name="nw" value="${k}" ${T.includes(k) ? 'checked' : ''}><span><b>${t('nw_' + k)}</b><small>${t('nws_' + k)}</small></span></label>`).join('')}</div><p class="mute">${t('nwTip')}</p>${foot()}</form>`; },
   watf: () => { const w = water(); return head('watf', '', t('watSet')) + `<div class="pair"><label>${t('watGoal')}<input id="k-g" type="number" min="1" max="20" value="${w.goal}" required></label><label>${t('watEvery')}<select id="k-e">${[0, 1, 2, 3].map(n => `<option value="${n}" ${n === w.every ? 'selected' : ''}>${n ? t('hourN', { n }) : t('off')}</option>`).join('')}</select></label></div><p class="mute">${t('watTip')}</p>${foot()}</form>`; },
 };
 /** 調整今天頁:開關和順序。 */

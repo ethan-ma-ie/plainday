@@ -81,7 +81,7 @@ export function apply(ops) {
 /** 原本就有的區塊,順序和手機上一樣。 */
 export const BASE = ['tasks', 'habits', 'timeline', 'three', 'daylog'];
 /** 可以自己加的小工具,預設都沒開。 */
-export const TOOLS = ['cd', 'water', 'med', 'shop', 'tpl', 'fix'];
+export const TOOLS = ['cd', 'water', 'med', 'shop', 'tpl', 'fix', 'news'];
 /** 今天頁要顯示哪些、照什麼順序。沒改過就是原本的樣子;待辦一定在。 */
 export function blocks() { const B = get('menu').B; if (!Array.isArray(B)) return BASE; const L = [...new Set(B)].filter(x => BASE.includes(x) || TOOLS.includes(x)); return L.includes('tasks') ? L : ['tasks', ...L]; }
 export const uses = id => blocks().includes(id);

@@ -18,6 +18,7 @@ import { FORM, arrange, syncGuide, toolPicks, water, placeForm, zoneForm, cityFo
 import { CITIES, device, picked, zone, cityName, shifts, travelled, offset, regionOf } from './zone.js';
 import * as ai from './ai.js';
 import * as recap from './recap.js';
+import * as news from './news.js';
 import { context, left } from './now.js';
 import * as voice from './voice.js';
 import * as sync from './sync.js';
@@ -38,7 +39,7 @@ function render(force, move) {
   const f = document.activeElement, inside = main.contains(f) && /INPUT|TEXTAREA|SELECT/.test(f.tagName);
   if (comp || (inside && !force)) { dirty = true; return; } // 正在打字就先不重畫
   dirty = false; flush(); const keep = inside && f.id ? [f.id, f.value, f.selectionStart] : null, y = main.scrollTop, was = move ? motion.snap(main) : null;
-  const nv = $('#nav'), at = motion.navAt(nv), box = [nv, main].find(x => x !== f && x.contains(f) && !keep), old = box && f.matches('[data-a],a[href]') ? sig(f) : ''; nv.innerHTML = navHtml(); motion.navGo(nv, at); main.classList.remove('in'); main.innerHTML = V[page()](); main.scrollTop = y; motion.play(main, was); beat(); refocus(box, old); document.title = page() === 'today' ? NAME : `${t(page())} · ${NAME}`;
+  const nv = $('#nav'), at = motion.navAt(nv), box = [nv, main].find(x => x !== f && x.contains(f) && !keep), old = box && f.matches('[data-a],a[href]') ? sig(f) : ''; nv.innerHTML = navHtml(); motion.navGo(nv, at); main.classList.remove('in'); main.innerHTML = V[page()](); main.scrollTop = y; motion.play(main, was); beat(); setTimeout(freshNews); refocus(box, old); document.title = page() === 'today' ? NAME : `${t(page())} · ${NAME}`;
   if (keep) { const n = document.getElementById(keep[0]); if (n) { n.focus({ preventScroll: true }); if (n.dataset.q != null) n.value = keep[1]; try { n.setSelectionRange(keep[2], keep[2]); } catch {} } }
 }
 function toast(text, act, ms) { const e = $('#toast'); e.innerHTML = `<span>${esc(text)}</span>${act ? `<button data-a="${act}">${t(act)}</button>` : ''}`; e.classList.remove('bye'); e.hidden = false; clearTimeout(tt); if (act !== 'reload') tt = setTimeout(() => { e.classList.add('bye'); tt = setTimeout(() => e.hidden = true, motion.calm() ? 0 : 200); }, ms || Math.max(act ? 8000 : 5000, text.length * 130)); }
@@ -74,7 +75,7 @@ async function run(text) {
 
 /* ---------- AI ---------- */
 /** 選繁體卻寫成簡體時,請模型改一次。 */
-const write = async (ms, max) => { const s = await ai.ask(ms, max); if (lang !== 'zh-TW' || !ai.simplified(s)) return s; const r = await ai.ask([{ role: 'user', content: t('aiTrad') + '\n\n' + s }], max); return r || s; };
+const write = async (ms, max, quick) => { const s = await ai.ask(ms, max, quick); if (lang !== 'zh-TW' || !ai.simplified(s)) return s; const r = await ai.ask([{ role: 'user', content: t('aiTrad') + '\n\n' + s }], max, quick); return r || s; };
 const say = (sys, text, max) => write([{ role: 'system', content: sys + '\n' + t('aiStyle') }, { role: 'user', content: text }], max);
 const review = key => busy(key, async () => { const f = recap.facts(key); if (!f.shown.length && !f.more.length) throw Error('nodata'); const { k, v } = recap.span(key), sum = await write(recap.prompt(key), 700); if (!sum) throw Error('format'); group(() => upsert(key, { k, d: v, sum, by: ai.label() })); });
 const split = id => busy(id, async () => { const p = get(id), L = ai.lines(await say(t('askSplit'), [p.t, p.note, p.due && t('due') + t('colon') + p.due + ' ' + left(p.due), (p.steps || []).length && t('haveSteps') + t('colon') + p.steps.map(x => x.t).join(t('sepList'))].filter(Boolean).join('\n'), 300)).filter(x => !(p.steps || []).some(y => y.t === x)).slice(0, 6); if (!L.length) throw Error('format'); act(t('saved'), () => apply([{ op: 'steps', id, add: L.map(x => x.slice(0, 120)) }])); });
@@ -92,6 +93,16 @@ async function chat(text, redo) {
 }
 /** 打開時補上一週、上個月、去年的總結。要自己在設定打開。 */
 async function aiGet(id) { ui.busy.aiGet = id; ui.step = 0; render(true); try { await ai.install(id, n => { ui.step = n; const b = $('#aip'); if (b) { b.value = n; b.nextElementSibling.textContent = Math.round(n * 100) + '%'; } }); toast(t('aiGot')); } catch (e) { if (e.message !== 'stopped') toast(why(e)); } ui.busy.aiGet = 0; await aiState(); render(true); }
+/* 每日頭條:小工具開著、停在今天頁、資料舊了才連線。讀不到就隔五分鐘再試。 */
+let newsTry = 0;
+async function freshNews(force) {
+  if (ui.busy.news || page() !== 'today' || !blocks().includes('news') || (!force && (document.hidden || !navigator.onLine || !news.stale(lang) || Date.now() - newsTry < 3e5))) return;
+  newsTry = Date.now(); ui.busy.news = 1; render(); try { await news.load(lang); ui.newsErr = 0; } catch { ui.newsErr = 1; } ui.busy.news = 0; render();
+}
+const newsAi = k => busy('newsAi', async () => {
+  const all3 = Object.values(news.cache().L).flat().map(x => x.u), M = Object.fromEntries(Object.entries(news.said(lang)).filter(([u]) => all3.includes(u)));
+  for (const x of news.cache().L[k] || []) if (!M[x.u]) { const s = (await write(news.ask(x, t('nwAsk')), 200, true)).replace(/\s+/g, ' ').trim(); if (s) M[x.u] = str(s, 300); upsert('news', { k: 'news', d: today(), lang, M: { ...M } }); render(); }
+});
 async function autoRecap() { if (!LS.get('aiAuto', 0) || !ai.ready() || document.hidden) return; const d = today(); if (LS.get('aiTold', '') === d) return; LS.set('aiTold', d); for (const key of recap.missing(d, weekStart(d))) await review(key); }
 async function aiState() { ui.gpu = await ai.support(); ui.slow = ui.gpu === 'ok' && await ai.card(); if (ui.gpu === 'ok' && page() === 'prefs') try { ui.have = await ai.installed(); } catch { ui.have = []; } if (page() === 'prefs') render(true); }
 
@@ -161,6 +172,7 @@ const A = {
   step: e => leaf(near(ui.d, +e.n)),
   tick: e => { const done = !isDone(get(e.id), e.d); act(null, () => toggle(e.id, e.d)); if (done) { navigator.vibrate?.(8); const L = tasksOn(today()); if (L.length > 1 && L.every(x => isDone(x, today()))) toast(t('allDone')); } },
   mood: e => act(null, () => upsert('day-' + e.d, { k: 'day', d: e.d, mood: get('day-' + e.d).mood === +e.n ? 0 : +e.n })),
+  newsTab: e => { ui.news = e.m; render(true, true); }, newsGo: () => freshNews(1), newsf: () => show(FORM.newsf()), newsAi: e => newsAi(e.m), newsTodo: e => { const x = news.cache().L[e.m]?.[e.i]; if (x) act(t('planned'), () => newTask({ t: str(news.said(lang)[x.u] || x.t, 200), d: today(), note: x.u })); },
   cdf: e => show(FORM.cdf(e.id, page() === 'today' ? ui.d : today())), fest: e => act(null, () => upsert('tools', { k: 'tools', fest: +e.m })), medf: e => show(FORM.medf(e.id)), tplf: e => show(FORM.tplf(e.id)), fixf: e => show(FORM.fixf(e.id)), watf: () => show(FORM.watf()),
   wat: e => { LS.set('watAt', Date.now()); act(null, () => upsert('day-' + e.d, { k: 'day', d: e.d, wat: Math.max(0, Math.min(40, (+get('day-' + e.d).wat || 0) + +e.n)) })); },
   dose: e => act(null, () => patch(e.id, { tk: { [e.d + ' ' + e.s]: (get(e.id).tk || {})[e.d + ' ' + e.s] ? 0 : 1 } })),
@@ -206,6 +218,7 @@ const forms = {
   medf: f => { const x = val('#k-t')?.trim(), s = [...new Set([...f.querySelectorAll('[name=k-s]')].map(e => e.value).filter(Boolean))].sort(); if (!x) return; if (!s.length) return toast(t('err_fill')); keepTool(f, 'med', { t: x, s }); },
   tplf: f => { const x = val('#k-t')?.trim(), L = $('#k-l').value.split('\n').map(v => v.trim().slice(0, 200)).filter(Boolean).slice(0, 40); if (!x) return; if (!L.length) return toast(t('err_fill')); keepTool(f, 'tpl', { t: x, L }); },
   fixf: f => { const x = val('#k-t')?.trim(), amt = Math.round(100 * parseFloat($('#k-a').value.replace(/,/g, ''))) / 100, n = +val('#k-n'), old = f.dataset.id && get(f.dataset.id); if (!x) return; if (!(amt > 0 && amt < 1e9)) return toast(t('noAmount')); keepTool(f, 'fix', { t: x, amt, day: n, c: CATS.includes(val('#k-c')) ? val('#k-c') : 'other', ...(old && old.day === n ? {} : { m: old && old.m > startFix(n, today()) ? old.m : startFix(n, today()) }) }); fixed(); },
+  newsf: f => { const T = [...f.querySelectorAll('[name=nw]:checked')].map(e => e.value); if (!T.length) return toast(t('err_fill')); dlg.close(); act(t('saved'), () => upsert('tools', { k: 'tools', news: T })); freshNews(); },
   watf: () => { const g = Math.max(1, Math.min(20, Math.round(+val('#k-g')) || 8)), e = +val('#k-e') || 0; dlg.close(); LS.set('watAt', Date.now()); act(t('saved'), () => upsert('tools', { k: 'tools', goal: g, every: e })); if (e && !alerts()) toast(t('watOff')); },
   edit: f => { const x = val('#e-t')?.trim(); if (!x) return; const id = f.dataset.id, q = { t: x, d: val('#e-d'), s: val('#e-s'), e: val('#e-e'), due: val('#e-u'), note: $('#e-n').value, rep: val('#e-r'), p: val('#e-p'), pri: $('#e-i').checked ? 1 : 0, c: (c => c && c !== 'plain' ? c : null)(f.querySelector('[name=e-c]:checked')?.value) }; dlg.close(); act(id ? null : t('saved'), () => id ? patch(id, q) : newTask(q)); },
   pedit: f => { const x = val('#e-t')?.trim(); if (!x) return; const q = { t: x, due: val('#e-d'), g: val('#e-g'), note: $('#e-n').value, off: $('#e-i').checked ? 1 : 0 }; dlg.close(); act(null, () => patch(f.dataset.id, q)); },
@@ -299,7 +312,7 @@ if (!await store.open()) toast(t('err_nostore'));
 // 電腦上顯示的配對網址是 …/#pair=配對碼。用完就從網址列拿掉。
 function pairing() { const m = location.hash.match(/^#pair=([a-z0-9]{10})$/); if (!m) return null; history.replaceState(null, '', location.pathname); return sync.pair(m[1]).then(() => { LS.set('syncOff', 0); lastErr = ''; state(); render(true); toast(t('st_ok', { ago: t('justNow') })); }, e => toast(why(e))); }
 const shared = new URLSearchParams(location.search); if (shared.size) history.replaceState(null, '', location.pathname + location.hash);
-state(); cmd.value = shared.get('text') || LS.get('draft', ''); if (shared.get('text')) cbar.classList.add('open'); render(true); motion.enter(main); if (LS.get('focus', null)) beat();
+state(); cmd.value = shared.get('text') || LS.get('draft', ''); if (shared.get('text')) cbar.classList.add('open'); render(true); motion.enter(main); if (LS.get('focus', null)) beat(); freshNews();
 addEventListener('hashchange', () => { const y = linked ? 0 : spots[page()] || 0; linked = false; seen = page(); if (dlg.open) A.close(); if (page() === 'prefs') aiState(); if (pairing()) return; if (quietNav) return quietNav = false; ui.q = ''; if (page() === 'notes') ui.note = null; cbar.classList.remove('open'); render(true); main.scrollTop = y; motion.enter(main); }); addEventListener('pagehide', flush);
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); ui.install = e; if (page() === 'prefs') render(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); else { pull(); fetchInvoices(); } }); addEventListener('online', () => pull()); setInterval(() => document.hidden || pull(), 6e4);

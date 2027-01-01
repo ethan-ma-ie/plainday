@@ -35,6 +35,7 @@ I wanted a planner I could speak to, on both my phone and laptop, with to-dos, p
 
 ## What’s new
 
+- **0.15.0**: Daily headlines. Turn them on under “Arrange Today”, choose world, AI and research, up to six items each, refreshed every three hours. “+” adds one to your to-dos. With an open model set up, they can be summarized in your language, and the summaries sync to your phone.
 - **0.14.0**: Gaps found by checking the app against 15 common interface patterns. Icons show their name on hover (long press on phones). With sync set up, pull down on a phone to sync. Closing a half-filled form offers “Keep editing”. Text you type into a day shows “Saved” once it is stored. Vision board photos open full screen and can play. An open notebook shows where you are.
 - **0.13.0**: Search, to-do colors, a paper look, text sizes and keyboard shortcuts. A lighter timeline, larger buttons on phones, no text below 13px, and switches you can tap anywhere on the row. Going back returns to where you were, and keyboard focus is kept. Every page was checked with axe-core.
 - **0.12.0**: The assistant no longer counts days itself: days left are worked out by the app, including for dates in your question. Cleaner layout for the calendar, projects, settings and the phone’s Today page, a progress ring for today’s tasks, and one consistent set of animations. With animations off or “reduce motion” on, only short fades remain.
@@ -151,6 +152,16 @@ Sources: [DGPA Taiwan](https://www.dgpa.gov.tw/), [gov.cn](https://www.gov.cn/),
 
 Wi-Fi sync uses a pairing code and is not encrypted. Do not use it on public Wi-Fi.
 
+## Headline sources
+
+| Topic | Source |
+| --- | --- |
+| World | [DW](https://www.dw.com/) and [Wikipedia](https://en.wikipedia.org/) (CC BY-SA 4.0). Japanese uses Wikipedia only |
+| AI | [Hacker News](https://news.ycombinator.com/) stories from the last two days with 60+ points |
+| Research | [Hugging Face Papers](https://huggingface.co/papers), plus Nature, Science, Cell, NEJM and The Lancet through [Europe PMC](https://europepmc.org/) |
+
+Your browser loads titles and short descriptions directly from these sites, so they can see your IP address. Your plans are not sent. Nothing is loaded unless the widget is on. AI summaries can be wrong, so the original title is always shown.
+
 ## Limits
 
 - Reminders appear only while Plainday is open.
@@ -174,6 +185,7 @@ node --test
 | `vendor/web-llm.js` | [WebLLM](https://github.com/mlc-ai/web-llm) 0.2.89, Apache-2.0 |
 | `js/views.js`, `js/pages.js`, `js/tools.js`, `js/app.js` | Pages, optional tools, events |
 | `js/motion.js`, `js/doodles.js` | Motion, drawings |
+| `js/news.js` | Daily headlines |
 | `js/hints.js` | Icon names, pull to sync, saved mark, photo viewer |
 | `server.js`, `monitor/` | Local server, computer status |
 

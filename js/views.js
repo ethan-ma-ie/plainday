@@ -21,6 +21,7 @@ export const I = Object.fromEntries(Object.entries({
   cake: 'M4 20h16v-8H4zM4 15c2 2 3 2 5 0 2 2 4 2 6 0 2 2 3 2 5 0M12 12V8M12 5v.01', star: 'M12 4l2.500 5 5.500.8-4 3.900.9 5.500L12 16.600 7.100 19.200l.9-5.500-4-3.900 5.500-.8z',
   glass: 'M7 3h10M7 21h10M8 3c0 6 8 6 8 9s-8 3-8 9M16 3c0 6-8 6-8 9s8 3 8 9', drop: 'M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.500 6-11 6-11z', pill: 'M8.500 20a4.500 4.500 0 0 1-3.200-7.700l7-7a4.500 4.500 0 0 1 6.400 6.400l-7 7A4.500 4.500 0 0 1 8.500 20zM9 9l6 6', cart: 'M3 5h3l2 10h10l2-7H7M9 19h.01M17 19h.01', loop: 'M5 12a7 7 0 0 1 12-5l2 2M19 4v5h-5M19 12a7 7 0 0 1-12 5l-2-2M5 20v-5h5', grid: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM15 17l2 2 4-4', up: 'M6 14l6-6 6 6', down: 'M6 10l6 6 6-6',
   play: 'M8 5l11 7-11 7z', pause: 'M9 5v14M15 5v14',
+  globe: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18',
   find: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l5 5',
   code: 'M4 6v12M7 6v12M11 6v12M14 6v12M17 6v12M20 6v12', file: 'M6 3h8l4 4v14H6zM14 3v4h4M12 11v6M9 14l3 3 3-3', scan: 'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M4 12h16',
 }).map(([k, d]) => [k, `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`]));
@@ -120,7 +121,7 @@ function layout(d) {
   const L = blocks(), one = (id, i) => `<div class="bl" style="order:${i}">${BLOCK[id](d)}</div>`, tail = `<p class="arr">${btn('arrange', I.set + t('arrange'))}</p>`;
   if (L.join() === BASE.join()) return `<div class="two"><div>${BLOCK.tasks(d)}${BLOCK.habits(d)}</div>${BLOCK.timeline(d)}</div><div class="two">${BLOCK.three(d)}${BLOCK.daylog(d)}</div>` + tail;
   // 高度用固定的估計值,加減內容時區塊才不會左右跳
-  const tall = { tasks: 420, habits: 220, timeline: 800, three: 290, daylog: 330, cd: 200, water: 130, med: 200, shop: 290, tpl: 200, fix: 230 }, col = [[], []], h = [0, 0];
+  const tall = { tasks: 420, habits: 220, timeline: 800, three: 290, daylog: 330, cd: 200, water: 130, med: 200, shop: 290, tpl: 200, fix: 230, news: 620 }, col = [[], []], h = [0, 0];
   L.forEach((id, i) => { const c = h[1] < h[0] ? 1 : 0; col[c].push(one(id, i)); h[c] += tall[id]; }); return `<div class="two free">${col.map(c => `<div>${c.join('')}</div>`).join('')}</div>` + tail;
 }
 const moods = (d, on) => `<div class="moods" role="group" aria-label="${t('mood')}">${seq(5, i => `<button data-a="mood" data-d="${d}" data-n="${i + 1}" aria-pressed="${on === i + 1}" aria-label="${t('mood' + (i + 1))}">${face(i + 1)}</button>`).join('')}</div>`;

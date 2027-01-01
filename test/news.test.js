@@ -1,0 +1,14 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import { text, link, brief, rss, wiki, hn, hf, pmc, mix, spread, said } from '../js/news.js';
+test('標題只留文字,連結只收 https', () => {
+  assert.equal(text('<![CDATA[A &amp; B <script>x()</script><b>C</b>]]>'), 'A & B C'); assert.equal(text('&#x4E2D;&#25991; &unknown;'), '中文 &unknown;'); assert.equal(text('&lt;img src=x onerror=1&gt;ok'), 'ok'); assert.equal(text(null), '');
+  assert.equal(link('javascript:alert(1)'), ''); assert.equal(link('http://a.com'), ''); assert.equal(link('x'), ''); assert.equal(link('https://a.com/b?c=1'), 'https://a.com/b?c=1');
+  const s = brief('Abstract: First sentence is here and it is long enough to keep as it is by itself, yes. ' + 'word '.repeat(60)); assert.equal(s, 'First sentence is here and it is long enough to keep as it is by itself, yes.'); assert.ok(brief('字'.repeat(400)).length <= 181);
+});
+test('讀懂四種來源的格式', () => {
+  const r = rss('<rss><item><title>T1</title><link>https://a.com/1</link><description>D</description><pubDate>Fri, 1 Jan 2027 06:00:00 GMT</pubDate></item><item rdf:about="x"><title>bad</title><link>ftp://a</link></item></rss>', 'DW'); assert.equal(r.length, 1); assert.deepEqual([r[0].t, r[0].s, r[0].at], ['T1', 'D', Date.UTC(2027, 0, 1, 6)]);
+  const w = wiki('<ul><li>甲（圖）當選<b><a href="/wiki/%E7%94%B2" title="甲">x</a></b></li><li><a href="/wiki/B">乙</a></li></ul><ul><li><a href="/wiki/C">說明</a></li></ul>', 'zh.wikipedia.org'); assert.deepEqual(w.map(x => x.u), ['https://zh.wikipedia.org/wiki/%E7%94%B2', 'https://zh.wikipedia.org/wiki/B']); assert.equal(w[0].t, '甲當選x'); assert.deepEqual(wiki('<p>改版了</p>', 'h'), []); assert.deepEqual(wiki('<ul></ul>', 'h', '找不到'), []);
+  assert.deepEqual(hn({ hits: [{ title: 'Cats', url: 'https://c.com', points: 900 }, { title: 'New AI chip', url: 'https://d.com', points: 80, created_at_i: 1 }, { title: 'LLM news', objectID: '7', points: 90, created_at_i: 1 }, { title: 'Show HN: AI', url: 'https://e.com', points: 99 }] }).map(x => x.u), ['https://news.ycombinator.com/item?id=7', 'https://d.com/']); assert.deepEqual(hn({}), []);
+  assert.equal(hf([{ title: 'P', publishedAt: '2027-01-01', paper: { id: '1', upvotes: 1 } }, { title: 'Q', paper: { id: '2', upvotes: 5 } }])[0].t, 'Q'); assert.deepEqual(hf({ error: 1 }), []);
+  const p = pmc({ resultList: { result: [{ title: 'X.', doi: '10.1/x', abstractText: 'a '.repeat(150), journalInfo: { journal: { title: 'Science (New York, N.Y.)' } } }, { title: 'note', doi: '10.1/y', abstractText: 'short' }] } }); assert.deepEqual(p.map(x => [x.t, x.src, x.u]), [['X', 'Science', 'https://doi.org/10.1/x']]);
+});
+test('來源輪流排,換語言不會用到另一種語言的摘要', () => { assert.deepEqual(mix([[1, 2, 3], [9]], 3), [1, 9, 2]); assert.deepEqual(mix([[], []]), []); assert.deepEqual(spread([{ src: 'A', i: 1 }, { src: 'A', i: 2 }, { src: 'B', i: 3 }]).map(x => x.i), [1, 3, 2]); assert.deepEqual(said('ja'), {}); });

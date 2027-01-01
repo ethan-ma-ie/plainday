@@ -48,9 +48,11 @@ async function call(c, path, body) {
 export const models = async base => ((await call({ base }, '/models')).data || []).map(m => String(m.id));
 /** 顯示卡算錯時,模型會一直吐同一個符號(常見是驚嘆號)。這種不能存。 */
 export const junk = s => /^(.)\1{7,}/su.test(s) || /([!?.,。!])\1{19,}/.test(s);
-/** messages: [{ role: 'system' | 'user' | 'assistant', content }],回傳純文字。 */
-export async function ask(messages, max = 600) {
+/** quick:改寫一句話這種簡單的事,不讓模型先想很久。
+ *  messages: [{ role: 'system' | 'user' | 'assistant', content }],回傳純文字。 */
+export async function ask(messages, max = 600, quick = false) {
   const c = conf(); if (!c) throw Error('none');
+  if (c.kind === 'ollama' && quick) try { return plain((await call(c, '/chat/completions', { model: c.model, messages, temperature: .3, reasoning_effort: 'none' })).choices?.[0]?.message?.content); } catch (e) { if (['ollama', 'model'].includes(e.message)) throw e; } // 不認得這個選項的,照一般方式問
   if (c.kind === 'ollama') return plain((await call(c, '/chat/completions', { model: c.model, messages, temperature: .3 })).choices?.[0]?.message?.content);
   const s = plain(await send('ask', { model: c.id, messages, max })); if (junk(s)) { stop(); throw Error('garbled'); } return s;
 }
