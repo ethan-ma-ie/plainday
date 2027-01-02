@@ -23,7 +23,7 @@ I wanted a planner I could speak to, on both my phone and laptop, with to-dos, p
 - **Open-source AI**: runs Qwen3.5 in your computer’s browser. No account or key, and your plan is not sent anywhere. It writes day, week, month and year summaries, splits projects into steps, drafts goal plans and answers questions about your plan.
 - **Summaries**: finished and unfinished tasks, habits, focus time, mood and spending are counted by the app, so they show even without AI. You can have last week’s, month’s and year’s summary written when you open Plainday.
 - **Journal**: a monthly mood calendar, with past months.
-- **Looks**: white, paper, gray, black, lilac, or any color code, in three text sizes.
+- **Looks**: white, paper, gray, black, lilac, or any color code, in three text sizes, with square, standard or round corners.
 - **Search**: to-dos, projects, goals, notes, journal and spending in one place. Press `Ctrl K` on a computer, or the magnifier on Today on a phone.
 - **To-do colors**: pick one of 6 colors for each to-do; the timeline and calendar follow.
 - **Keyboard shortcuts**: `N` new, `T` today, `1`–`9` pages, `Ctrl Z` undo, `?` for the full list. Can be turned off.
@@ -35,6 +35,7 @@ I wanted a planner I could speak to, on both my phone and laptop, with to-dos, p
 
 ## What’s new
 
+- **0.16.0**: One set of design rules, written down in [DESIGN.md](DESIGN.md): five corner sizes and three shadows. Choose square, standard or round corners under Settings → Look.
 - **0.15.0**: Daily headlines. Turn them on under “Arrange Today”, choose world, AI and research, up to six items each, refreshed every three hours. “+” adds one to your to-dos. With an open model set up, they can be summarized in your language, and the summaries sync to your phone.
 - **0.14.0**: Gaps found by checking the app against 15 common interface patterns. Icons show their name on hover (long press on phones). With sync set up, pull down on a phone to sync. Closing a half-filled form offers “Keep editing”. Text you type into a day shows “Saved” once it is stored. Vision board photos open full screen and can play. An open notebook shows where you are.
 - **0.13.0**: Search, to-do colors, a paper look, text sizes and keyboard shortcuts. A lighter timeline, larger buttons on phones, no text below 13px, and switches you can tap anywhere on the row. Going back returns to where you were, and keyboard focus is kept. Every page was checked with axe-core.
