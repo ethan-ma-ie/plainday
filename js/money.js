@@ -16,11 +16,13 @@ const NUM = '(\\d{1,3}(?:,\\d{3})+|\\d+)(\\.\\d{1,2})?\\s*(萬|万|千|k\\b)?', 
 const PAID = /花了?|付了?|用了|用掉|(?:を|に|で)?(?:使った|買った|支払った|払った|かかった)|\b(spent|paid|cost)\b/gi, INC = /收入|薪水|薪[資资]|工[資资]|[獎奖]金|[領领]到|[進进][帳账]|[賺赚]|退款|給料|給与|収入|ボーナス|\b(income|salary|got paid|earned|refund)\b/i;
 const SEVEN = '\ue711'; // 「7-11 早餐」是便利商店,不是七月十一日
 const PLAN = /提醒|[記记]得|要[交付繳缴買买]|預計|预计|予定|忘れ|[払買]う|たい$|\b(remind|remember|need to|have to|going to)\b/i;
+/** 「午餐 120」:吃的東西後面只寫數字,當成花費。其他種類容易跟頁數、公車號碼混在一起,要寫「元」。 */
+const meal = s => /^[^\d:]{1,14}\s+\d{2,5}$/.test(s.trim()) && WORDS.food.test(s) && !/[做煮學学訂订]|\b(cook|make|book)\b/i.test(s);
 /** 「午餐花了 120」→ { t, amt, d, inc }。loose 用在記帳頁:只有數字、沒寫「元」也算。看起來是還沒發生的事就回傳 null。 */
 export function money(text, today, loose = false) {
   let s = ' ' + String(text).normalize('NFKC').trim().replace(/[。.!]+$/, '').replace(/7-11/g, SEVEN) + ' ', m, d = today; if (s.length > 82 || (!loose && PLAN.test(s))) return null;
   const cut = re => { m = s.match(re); if (m) s = s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length); return m; };
-  const book = !!cut(/[記记](?:[帳账]|一[筆笔])/), paid = s.search(PAID) >= 0, inc = INC.test(s), sure = book || paid || inc || loose;
+  const book = !!cut(/[記记](?:[帳账]|一[筆笔])/), paid = s.search(PAID) >= 0, inc = INC.test(s), sure = book || paid || inc || loose || meal(s);
   if (cut(/一昨日|おととい|前天|\b(the )?day before yesterday\b/i)) d = addDays(today, -2); else if (cut(/昨[天日晚夜]|きのう|\byesterday\b/i)) d = addDays(today, -1); else cut(/今[天日早晚朝夜晩]|\btoday\b/i);
   const hit = cut(new RegExp(SIGN + '\\s*' + NUM + '\\s*' + UNIT + '?', 'i')) || cut(new RegExp('(?<![\\d.])' + NUM + '\\s*' + UNIT, 'i'))
     || (sure && cut(new RegExp('(?:花了?|付了?|用了|spent|paid|cost)\\s*' + NUM, 'i'))) || (sure && cut(new RegExp('(?<![\\d.:/-])' + NUM + '(?![\\d:/-]|\\s*[月日號号點点時时])(?=[^\\d]*$)', 'i')));

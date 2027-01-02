@@ -35,6 +35,7 @@ I wanted a planner I could speak to, on both my phone and laptop, with to-dos, p
 
 ## What’s new
 
+- **0.17.0**: With a mouse, drag items on the timeline or between days, and pull the lower edge to change the length. The input bar shows what will be added before you send it. Today shows what is on now or next. Finished items move to the bottom (can be turned off in Settings). The week view on phones is a compact list, and the focus page keeps Start in view. "Lunch 120" is now saved as spending from any page.
 - **0.16.0**: One set of design rules, written down in [DESIGN.md](DESIGN.md): five corner sizes and three shadows. Choose square, standard or round corners under Settings → Look.
 - **0.15.0**: Daily headlines. Turn them on under “Arrange Today”, choose world, AI and research, up to six items each, refreshed every three hours. “+” adds one to your to-dos. With an open model set up, they can be summarized in your language, and the summaries sync to your phone.
 - **0.14.0**: Gaps found by checking the app against 15 common interface patterns. Icons show their name on hover (long press on phones). With sync set up, pull down on a phone to sync. Closing a half-filled form offers “Keep editing”. Text you type into a day shows “Saved” once it is stored. Vision board photos open full screen and can play. An open notebook shows where you are.

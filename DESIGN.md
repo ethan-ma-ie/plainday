@@ -58,6 +58,8 @@ Use 4, 8, 12, 16, 24 and 32px for new work. Tappable things are 44px on phones w
 
 State changes take about 0.2s and movement 0.25–0.5s, with `--e`. Everything must still work with `.calm`, which removes movement.
 
+Dragging is a mouse shortcut. Anything it does must also work by opening the item.
+
 ## Words
 
 Say what a button does or what happened. No reassurance, no slogans. Every string exists in all four languages.

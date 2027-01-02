@@ -45,14 +45,14 @@ const live = f => `<div class="fs" data-tint="${esc(f.tint)}"><div class="row sp
 V.focus = () => {
   const f = running(); if (f) return live(f);
   const up = LS.get('focusUp', 0), len = LS.get('focusLen', 25), tint = LS.get('focusTint', 'plain'), D = get('day-' + today()), a = weekStart(today()), wk = seq(7, i => addDays(a, i)), mins = d => num(get('day-' + d).foc), top = Math.max(60, ...wk.map(mins)), open = openTasks(), L = focus.sessions(today());
-  return `<header><h1>${t('focus')}</h1></header><form class="f fset" data-form="focus" data-tint="${esc(tint)}"><div class="fpic">${doodle(nextArt(), 'mid', tint)}</div>
+  return `<header><h1>${t('focus')}</h1></header><form class="f fset" data-form="focus" data-tint="${esc(tint)}"><div class="fl">
 <label>${t('focusOn')}<input id="ft" value="${esc(ui.ft)}" placeholder="${t('focusPh')}" maxlength="120" autocomplete="off"></label>
 ${open.length ? `<div class="row fpk" role="group" aria-label="${t('tasks')}">${open.slice(0, 6).map(x => `<button type="button" class="btn" data-a="fpick" data-id="${esc(x.id)}" aria-pressed="${ui.ft === x.t}"><span>${esc(x.t)}</span></button>`).join('')}</div>` : ''}
 <label class="row chk"><input id="fadd" type="checkbox" ${ui.fadd ? 'checked' : ''}>${t('focusAdd')}</label>
 <div><small>${t('color')}</small><div class="row dots">${TINTS.map(n => `<button type="button" data-a="ftint" data-m="${n}" data-tint="${n}" aria-pressed="${n === tint}" aria-label="${t('tint_' + n)}" title="${t('tint_' + n)}"></button>`).join('')}</div></div>
 <div><small>${t('focusMode')}</small><div>${seg('fmode', [[0, t('modeDown')], [1, t('modeUp')]], up)}</div><p class="mute" style="margin-top:6px">${t(up ? 'modeUpTip' : 'modeDownTip')}</p></div>
 ${up ? '' : `<div class="row">${[15, 25, 45, 60].map(n => btn('flen', t('minN', { n }), `data-m="${n}" aria-pressed="${n === len}"`)).join('')}<label class="fmin"><input id="fmin" type="number" inputmode="numeric" min="1" max="600" value="${len}" aria-label="${t('focusMin')}"><span>${t('minUnit')}</span></label></div>`}
-<div><button class="btn ink wide">${t('begin')}</button></div></form>
+</div><div class="fgo">${doodle(nextArt(), 'big', tint)}<div class="clock" id="fshow" aria-hidden="true">${clock(up ? 0 : len * 60)}</div><button class="btn ink wide">${t('begin')}</button></div></form>
 <div class="two"><section><h2>${t('focusToday')}</h2>${L.map(x => `<div class="t"><i class="dot" data-tint="${esc(x.c)}"></i><span class="tx"><span>${esc(x.t || t('focus'))}</span><small>${hm(new Date(x.at))}</small></span><b class="amt">${t('minN', { n: num(x.m) })}</b></div>`).join('') || `<p class="none">${t('noFocus')}</p>`}${D.art?.length ? `<div class="gal" style="margin-top:16px">${D.art.map(n => doodle(n, 'mid')).join('')}</div>` : ''}</section><section><div class="row sp"><h2>${t('thisWeek')}</h2><small>${t('minN', { n: wk.reduce((n, d) => n + mins(d), 0) })}</small></div><div class="wkb">${wk.map(d => `<div title="${t('minN', { n: mins(d) })}"><i style="height:${100 * mins(d) / top}%"></i><span>${wd(d)}</span></div>`).join('')}</div></section></div>`;
 };
 

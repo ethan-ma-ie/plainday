@@ -87,6 +87,15 @@ function taskRow(x, d) {
 <button class="tx" data-a="edit"><span>${esc(x.t)}</span>${info.length ? `<small>${info.join(' · ')}</small>` : ''}${due}${x.note ? `<small>${esc(x.note.slice(0, 80))}</small>` : ''}</button>${tint(x) ? `<i class="dot" ${tint(x)}></i>` : ''}${x.rep ? '' : ico('later', 'next', d === today() ? t('toTomorrow') : t('toNext'))}${ico('kill', 'del', t('remove'), '', 'hov')}</div>`;
 }
 
+/** 做完的排到最下面。可以在「設定」關掉。 */
+const sink = (L, done) => LS.get('sink', 1) ? [...L.filter(x => !done(x)), ...L.filter(done)] : L;
+const long = n => n < 60 ? t('minN', { n }) : n % 60 ? t('hourMin', { h: Math.floor(n / 60), n: n % 60 }) : t('hrs', { h: n / 60 });
+/** 今天正在進行和接下來的行程,每 20 秒更新一次。 */
+export function upNow() {
+  if (ui.d !== today()) return ''; const now = hm(), min = x => +x.slice(0, 2) * 60 + +x.slice(3), L = tasksOn(ui.d).filter(x => x.s && !isDone(x, ui.d)), on = L.findLast(x => x.s <= now && x.e > now), next = L.find(x => x.s > now), x = on || next; if (!x) return '';
+  return `<button type="button" class="upb" data-a="edit" data-id="${esc(x.id)}"><small>${on ? t('upOn') : t('upNext')}</small><b>${esc(x.t)}</b><span>${on ? t('upLeft', { n: long(min(x.e) - min(now)) }) : x.s + ' · ' + t('upIn', { n: long(min(x.s) - min(now)) })}</span></button>${mine().includes('focus') ? ico('upfocus', 'timer', t('upFocus'), `data-id="${esc(x.id)}"`) : ''}`;
+}
+
 /* ---------- 今天 ---------- */
 V.today = () => {
   const d = ui.d, now = today(), y = +d.slice(0, 4), m0 = +d.slice(5, 7) - 1, doy = Math.round((day(d) - new Date(y, 0, 1)) / 864e5) + 1, len = Math.round((new Date(y + 1, 0, 1) - new Date(y, 0, 1)) / 864e5), dim = new Date(y, m0 + 1, 0).getDate();
@@ -94,9 +103,9 @@ V.today = () => {
   return `<header><div class="head"><div class="num" aria-hidden="true">${+d.slice(8)}</div><div><h1>${t('dayHead', { m: fmt(d, { month: 'long' }), w: fmt(d, { weekday: 'long' }) })}</h1><p class="mute">${d === now ? '' : nice(d) + ' · '}${t('dayOf', { y, n: doy, left: len - doy })}</p></div>
 ${pics() ? doodle(NAMES[(doy * 7 + y) % NAMES.length], 'mid dayart') : ''}<div class="row">${ico('day', 'l', t('prevDay'), 'data-n="-1"')}${d === now ? '' : btn('day', t('backToday'), 'data-n="0"')}${ico('day', 'r', t('nextDay'), 'data-n="1"')}${ico('find', 'find', t('search'), '', 'ph')}</div></div>
 <div class="yr">${seq(12, i => `<button data-a="month" data-d="${y}-${pad(i + 1)}-01" aria-label="${fmt(`${y}-${pad(i + 1)}-01`, { month: 'long' })}"><i style="--w:${i < m0 ? 100 : i > m0 ? 0 : Math.round(100 * +d.slice(8) / dim)}%"></i>${i + 1}</button>`).join('')}</div>
-${extra.day(d)}${g || q ? `<div class="say">${g ? `<p><b>${esc(g.t)}</b> <span class="mute">${num(g.pct)}%</span></p>` : ''}${q ? `<p class="mute">${esc(q.t)}</p>` : ''}</div>` : ''}
-<div class="quick">${mine().includes('focus') ? `<a class="btn" href="#focus">${I.timer}${t('focus')}<span id="fmini"></span></a>` : ''}${mine().includes('money') ? btn('snew', I.coin + t('newSpend')) : ''}${mine().includes('money') && cur() === 'TWD' ? btn('carrier', I.code + t('carrier')) : ''}</div>${d === now ? bkCard() : ''}</header>
-${layout(d)}`;
+${d === now ? `<div id="up">${upNow()}</div>` : ''}${extra.day(d)}${g || q ? `<div class="say">${g ? `<p><b>${esc(g.t)}</b> <span class="mute">${num(g.pct)}%</span></p>` : ''}${q ? `<p class="mute">${esc(q.t)}</p>` : ''}</div>` : ''}
+<div class="quick">${mine().includes('focus') ? `<a class="btn" href="#focus">${I.timer}${t('focus')}<span id="fmini"></span></a>` : ''}${mine().includes('money') ? btn('snew', I.coin + t('newSpend')) : ''}${mine().includes('money') && cur() === 'TWD' ? btn('carrier', I.code + t('carrier')) : ''}</div>${d === now && ui.syncErr ? bkCard() : ''}</header>
+${layout(d)}${d === now && !ui.syncErr ? bkCard() : ''}`;
 };
 /** 今天頁的每個區塊。小工具在 tools.js 加進來。 */
 export const BLOCK = {
@@ -104,7 +113,7 @@ export const BLOCK = {
     const now = today(), list = tasksOn(d), fresh = !['task', 'proj', 'habit', 'goal', 'day'].some(k => all(k).length);
     const late = d === now ? all('task').filter(x => x.d && !x.rep && !x.done && x.d < now).sort((a, b) => b.d.localeCompare(a.d)) : [], some = d === now ? all('task').filter(x => !x.d && !x.done) : [], due = d === now ? deadlines(d).filter(x => x.d !== d) : [];
     return `<section><div class="row sp"><h2>${t('tasks')}</h2>${list.length ? (n => ring(n, list.length, t('doneOf', { a: n, b: list.length })))(list.filter(x => isDone(x, d)).length) : ''}</div>
-${list.map(x => taskRow(x, d)).join('') || (fresh ? `<p class="none">${t('firstRun')}</p><div class="try">${['try1', 'try2', 'try3'].map(k => `<button data-a="try" data-k="${k}">${t(k)}</button>`).join('')}</div>` : none(t('noTasks'), 'sun'))}
+${sink(list, x => isDone(x, d)).map(x => taskRow(x, d)).join('') || (fresh ? `<p class="none">${t('firstRun')}</p><div class="try">${['try1', 'try2', 'try3'].map(k => `<button data-a="try" data-k="${k}">${t(k)}</button>`).join('')}</div>` : none(t('noTasks'), 'sun'))}
 ${adder('task', 'nt', t('taskPh'))}</section>
 ${due.length ? `<section><h2>${t('deadlines')}</h2>${due.slice(0, 8).map(x => `<div class="t"><button class="tx" data-a="${x.k === 'proj' ? 'proj' : 'edit'}" data-id="${esc(x.id)}"><span>${esc(x.t)}</span><small class="${gap(x.due) <= 1 ? 'hot' : ''}">${dueText(x.due)}${x.k === 'proj' ? ' · ' + t('project') : ''}</small></button></div>`).join('')}</section>` : ''}
 ${late.length ? `<section><div class="row sp"><h2>${t('late')}</h2>${btn('pull', t('pullAll'))}</div>${late.slice(0, ui.lateAll ? 999 : 5).map(x => taskRow(x, d)).join('')}${late.length > 5 ? `<div class="row" style="margin-top:10px">${btn('lateAll', ui.lateAll ? t('showLess') : t('showAll', { n: late.length }))}</div>` : ''}</section>` : ''}
@@ -112,7 +121,7 @@ ${some.length ? `<section><h2>${t('someday')}</h2>${some.map(x => taskRow(x, d))
   },
   habits: d => `<section><h2>${t('habits')}</h2>${all('habit').map(h => { const n = streak(h, d); return `<div class="hb"><span>${esc(h.t)}<small class="mute"> ${n ? t('streak', { n }) : ''}</small></span><span class="d7">${seq(7, i => addDays(d, i - 6)).map(x => `<button data-a="hab" data-id="${esc(h.id)}" data-d="${x}" aria-pressed="${!!(h.days || {})[x]}" aria-label="${esc(h.t)} ${md(x)}" title="${md(x)}"><i>${wd(x)}</i></button>`).join('')}</span>${ico('kill', 'x', t('remove'), `data-id="${esc(h.id)}"`)}</div>`; }).join('')}
 ${adder('habit', 'nh', t('habitPh'))}</section>`,
-  timeline: d => { const list = tasksOn(d); return `<section><div class="row sp"><h2>${t('timeline')}</h2><small>${t('timelineTip')}</small></div>${timeline(d, list)}</section>`; },
+  timeline: d => { const list = tasksOn(d); return `<section><div class="row sp"><h2>${t('timeline')}</h2><small class="ms">${t('timelineTip')}</small></div>${timeline(d, list)}</section>`; },
   three: d => { const D = get('day-' + d); return `<section><h2>${t('three')}</h2><div class="f">${['r1', 'r2', 'r3'].map(f => `<label>${t(f)}${save('day-' + d, f, D[f], '', 'input', t(f))}</label>`).join('')}</div></section>`; },
   daylog: d => { const D = get('day-' + d); return `<section><div class="row sp"><h2>${t('daylog')}</h2><small>${dayFacts(d, doneCount(d)).map(esc).join(' · ')}</small></div>${moods(d, D.mood)}${save('day-' + d, 'diary', D.diary, t('diaryPh'))}<div style="margin-top:10px">${review('day-' + d, t('reviewDay'), D.sum)}</div></section>`; },
 };
@@ -128,7 +137,7 @@ const moods = (d, on) => `<div class="moods" role="group" aria-label="${t('mood'
 function timeline(d, list) {
   const min = x => +x.slice(0, 2) * 60 + +x.slice(3), H = 44 * (SIZES[LS.get('size', 0)] || 1), ends = [], ev = list.filter(x => x.s).map(x => ({ x, a: min(x.s), b: x.e > x.s ? min(x.e) : min(x.s) + 45 })), h0 = Math.min(7, ...ev.map(e => Math.floor(e.a / 60)));
   for (const e of ev) { let c = ends.findIndex(z => z <= e.a); if (c < 0) c = ends.length; ends[c] = e.b; e.c = c; } const n = ends.length || 1, now = min(hm());
-  return `<div class="tl">${seq(24 - h0, i => `<button data-a="new" data-d="${d}" data-s="${pad(h0 + i)}:00" aria-label="${t('addAt', { s: pad(h0 + i) + ':00' })}">${pad(h0 + i)}:00</button>`).join('')}<div class="ev" style="top:0">${ev.map(e => `<button data-a="edit" data-id="${esc(e.x.id)}" ${tint(e.x)} class="${isDone(e.x, d) ? 'd' : ''}" style="top:${(e.a - h0 * 60) * H / 60}px;height:${Math.max(24, (Math.min(e.b, 1440) - e.a) * H / 60)}px;left:${e.c / n * 100}%;width:${100 / n}%"><b>${esc(e.x.t)}</b>${e.b - e.a >= 75 ? `<small>${e.x.s}${e.x.e ? '–' + e.x.e : ''}</small>` : ''}</button>`).join('')}</div>${d === today() && now >= h0 * 60 ? `<div class="now" style="top:${(now - h0 * 60) * H / 60}px"></div>` : ''}</div>`;
+  return `<div class="tl" data-h="${h0}" data-d="${d}">${seq(24 - h0, i => `<button data-a="new" data-d="${d}" data-s="${pad(h0 + i)}:00" aria-label="${t('addAt', { s: pad(h0 + i) + ':00' })}">${pad(h0 + i)}:00</button>`).join('')}<div class="ev" style="top:0">${ev.map(e => `<button data-a="edit" data-id="${esc(e.x.id)}" ${tint(e.x)} class="${isDone(e.x, d) ? 'd' : ''}" style="top:${(e.a - h0 * 60) * H / 60}px;height:${Math.max(24, (Math.min(e.b, 1440) - e.a) * H / 60)}px;left:${e.c / n * 100}%;width:${100 / n}%"><b>${esc(e.x.t)}</b>${e.b - e.a >= 75 ? `<small>${e.x.s}${e.x.e ? '–' + e.x.e : ''}</small>` : ''}</button>`).join('')}</div>${d === today() && now >= h0 * 60 ? `<div class="now" style="top:${(now - h0 * 60) * H / 60}px"></div>` : ''}</div>`;
 }
 
 /* ---------- 月曆 ---------- */
@@ -143,16 +152,18 @@ V.calendar = () => {
   }
   if (ui.mode === 'month') {
     const s = weekStart(first), n = Math.ceil((Math.round((day(first) - day(s)) / 864e5) + new Date(+y, +d.slice(5, 7), 0).getDate()) / 7) * 7, M = 'month-' + d.slice(0, 7);
-    return head + `<div class="mo">${seq(7, i => `<span>${wd(addDays(a, i))}</span>`).join('')}${seq(n, i => addDays(s, i)).map(x => { const L = tasksOn(x), h = extra.cell(x, 'em'); return `<button class="${cls(x)} ${x.slice(0, 7) === d.slice(0, 7) ? '' : 'o'}" data-a="go" data-d="${x}" aria-label="${md(x)}, ${t('things', { n: L.length })}"><span class="dn"><b>${+x.slice(8)}</b>${h.badge}</span>${h.html}${L.slice(0, 3).map(v => `<em class="${isDone(v, x) ? 'd' : ''}" ${tint(v)}>${esc(v.t)}</em>`).join('')}${L.length > 3 ? `<small>+${L.length - 3}</small>` : ''}</button>`; }).join('')}</div>${extra.next()}<section><h2>${t('monthRev')}</h2>${review(M, t('reviewMonth'), get(M).sum)}</section>`;
+    return head + `<div class="mo">${seq(7, i => `<span>${wd(addDays(a, i))}</span>`).join('')}${seq(n, i => addDays(s, i)).map(x => { const L = tasksOn(x), h = extra.cell(x, 'em'); return `<button class="${cls(x)} ${x.slice(0, 7) === d.slice(0, 7) ? '' : 'o'}" data-a="go" data-d="${x}" aria-label="${md(x)}, ${t('things', { n: L.length })}"><span class="dn"><b>${+x.slice(8)}</b>${h.badge}</span>${h.html}${L.slice(0, 3).map(v => `<em data-id="${esc(v.id)}" class="${isDone(v, x) ? 'd' : ''}" ${tint(v)}>${esc(v.t)}</em>`).join('')}${L.length > 3 ? `<small>+${L.length - 3}</small>` : ''}</button>`; }).join('')}</div>${extra.next()}<section><h2>${t('monthRev')}</h2>${review(M, t('reviewMonth'), get(M).sum)}</section>`;
   }
   return head + `<p class="mute">${t('yearTip')}</p><div class="ym">${seq(12, i => { const m = `${y}-${pad(i + 1)}`, off = Math.round((day(m + '-01') - day(weekStart(m + '-01'))) / 864e5); return `<div><button class="m" data-a="month" data-d="${m}-01">${fmt(m + '-01', { month: 'long' })}</button><div class="g7">${'<span></span>'.repeat(off)}${seq(new Date(+y, i + 1, 0).getDate(), j => { const x = m + '-' + pad(j + 1), c = doneCount(x), h = extra.cell(x, 'em'); return `<button data-a="go" data-d="${x}" class="${cls(x)} ${h.off ? 'ho' : ''} ${h.html.includes('"bd"') ? 'hb1' : ''} ${c ? 'h' + Math.min(3, Math.ceil(c / 2)) : ''}" aria-label="${md(x)}, ${t('doneN', { n: c })}">${j + 1}</button>`; }).join('')}</div></div>`; }).join('')}</div>${extra.next()}
 <section><h2>${t('yearRev')}</h2>${review('year-' + y, t('reviewYear'), get('year-' + y).sum)}</section>`;
 };
 
 /* ---------- 專案與目標 ---------- */
+/** 做完的步驟超過兩個就先收起來。 */
+const many = s => LS.get('sink', 1) && s.filter(x => x.done).length > 2, hide = (p, s) => many(s) && !ui.dn?.[p.id];
 V.projects = () => `<header class="row sp"><h1>${t('projects')}</h1><small>${t('active', { n: all('proj').filter(p => !p.off).length })}</small></header>${adder('proj', 'np', t('projPh'))}
 <div style="margin-top:22px">${all('proj').sort((a, b) => (a.off || 0) - (b.off || 0) || (a.due || '9').localeCompare(b.due || '9') || (a.at || 0) - (b.at || 0)).map(p => { const s = p.steps || [], open = all('task').filter(x => x.p === p.id && !x.done && !x.rep), goal = p.g && get(p.g).t; return `<article class="pj" data-id="${esc(p.id)}"><div><h2><button data-a="proj">${esc(p.t)}</button></h2><p class="mute">${[p.off ? t('finished') : p.due ? `${nice(p.due)} · ${dueText(p.due)}` : t('noDue'), goal && esc(goal)].filter(Boolean).join(' · ')}</p>${s.length ? bar(progress(p)) + `<small>${t('stepsOf', { a: s.filter(x => x.done).length, b: s.length })}</small>` : ''}${p.note ? `<p style="margin-top:10px;white-space:pre-wrap">${esc(p.note)}</p>` : ''}</div>
-<div>${s.map((x, i) => `<div class="t ${x.done ? 'done' : ''}"><button class="ck" role="checkbox" aria-checked="${!!x.done}" aria-label="${esc(x.t)}" data-a="stick" data-i="${i}"></button><span class="tx"><span>${esc(x.t)}</span></span>${x.done ? '' : ico('s2t', 'today', t('doToday'), `data-i="${i}"`)}${ico('sdel', 'x', t('remove'), `data-i="${i}"`)}</div>`).join('')}${open.map(x => `<div class="t"><button class="tx" data-a="edit" data-id="${esc(x.id)}"><span>${esc(x.t)}</span><small>${t('task')} · ${x.d ? nice(x.d) : t('someday')}</small></button></div>`).join('')}
+<div>${sink(s.map((x, i) => ({ ...x, i })), x => x.done).filter(x => !x.done || !hide(p, s)).map(({ i, ...x }) => `<div class="t ${x.done ? 'done' : ''}"><button class="ck" role="checkbox" aria-checked="${!!x.done}" aria-label="${esc(x.t)}" data-a="stick" data-i="${i}"></button><span class="tx"><span>${esc(x.t)}</span></span>${x.done ? '' : ico('s2t', 'today', t('doToday'), `data-i="${i}"`)}${ico('sdel', 'x', t('remove'), `data-i="${i}"`)}</div>`).join('')}${many(s) ? `<button class="fold" data-a="doneAll" aria-expanded="${!hide(p, s)}">${t('doneN', { n: s.filter(x => x.done).length })}${I[hide(p, s) ? 'down' : 'up']}</button>` : ''}${open.map(x => `<div class="t"><button class="tx" data-a="edit" data-id="${esc(x.id)}"><span>${esc(x.t)}</span><small>${t('task')} · ${x.d ? nice(x.d) : t('someday')}</small></button></div>`).join('')}
 ${adder('step', 'st-' + esc(p.id), t('stepPh'), '', `data-id="${esc(p.id)}"`)}${ai.ready() ? `<div class="row" style="margin-top:8px">${btn('split', ui.busy[p.id] ? t('working') : t('aiSplit'), ui.busy[p.id] ? 'disabled' : '')}</div>` : ''}</div></article>`; }).join('') || none(t('noProj'), 'rocket')}</div>`;
 
 V.goals = () => {
@@ -212,7 +223,7 @@ V.prefs = () => {
   return `<header><h1>${t('prefs')}</h1></header><div class="pf">
 <section><h2>${t('look')}</h2><div class="looks">${['white', 'paper', 'gray', 'black', 'purple', 'custom', 'auto'].map(m => `<button type="button" data-a="look" data-m="${m}" aria-pressed="${m === look}"><i class="sw-${m}" ${m === 'custom' && LS.get('hue', null) ? `style="background:${esc(hexOf(LS.get('hue', '')) || '')}"` : ''}></i>${t('look_' + m)}</button>`).join('')}</div>${look === 'custom' ? `<div class="hue"><input type="color" id="hue" aria-label="${t('color')}" value="${esc(hexOf(LS.get('hue', '')) || LILAC)}"><input id="hex" aria-label="${t('colorCode')}" placeholder="#efe9fc" maxlength="7" autocomplete="off" spellcheck="false" value="${esc(hexOf(LS.get('hue', '')) || LILAC)}"></div>` : ''}<div class="opt"><span>${t('size')}</span>${seg('size', [0, 1, 2].map(n => [n, t('size' + n)]), LS.get('size', 0))}</div><div class="opt"><span>${t('edge')}</span>${seg('edge', [1, 0, 2].map(n => [n, t('edge' + n)]), LS.get('edge', 0))}</div>${onoff('pics', t('pics'))}${onoff('motion', t('motion'))}</section>
 <section><h2>${t('language')}</h2>${seg('lang', Object.entries(LANGS).map(([k, L]) => [k, L._name]), lang)}</section>
-<section><h2>${t('arrange')}</h2><p class="mute">${t('arrangeTip')}</p><div class="row" style="margin-top:8px">${btn('arrange', t('arrange'))}</div></section>
+<section><h2>${t('arrange')}</h2>${onoff('sink', t('sink'))}<p class="mute">${t('arrangeTip')}</p><div class="row" style="margin-top:8px">${btn('arrange', t('arrange'))}</div></section>
 ${extra.prefs()}
 <section><h2>${t('weekFrom')}</h2>${seg('ws', [[1, t('monday')], [0, t('sunday')]], ws)}</section>
 <section><h2>${t('sync')}</h2>${c ? `<p>${t(c.kind === 'hub' ? 'syncHub' : 'syncGist')}</p><p class="mute">${esc(ui.state)}</p><div class="row" style="margin-top:8px">${btn('syncNow', t('syncNow'))}${btn('syncOff', t('syncOff'))}${c.kind === 'gist' ? btn('syncGuide', t('syHow')) : ''}</div>${c.kind === 'gist' ? `<p class="mute" style="margin-top:10px">${t('syBkL')}</p>` : ''}${c.kind === 'hub' ? phone : ''}` : `<p class="mute">${t('syncNone')}</p>${phone}

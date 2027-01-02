@@ -7,10 +7,11 @@ import { TINTS, ART, strokes } from './doodles.js';
 import { cash, CURS } from './cash.js';
 import * as motion from './motion.js';
 import * as hints from './hints.js';
+import { drag } from './drag.js';
 import { findForm, findList, keyList } from './find.js';
 import { t, lang, LANGS, NAME, setLang, today, hm, nice, ago, wd } from './i18n.js';
 import { tasksOn, isDone, weekStart, progress, newTask, toggle, newId, apply, str, newSpend, addInvoices, spent, blocks, withBlock, moveBlock, uses, doses, thirsty, runFixed, startFix, TOOLS, KINDS, nextDate, datesOn, upcoming } from './rules.js';
-import { V, I, ui, esc, page, navHtml, taskForm, projForm, restoreForm, askForm, menuForm, mine, shown, NAV, PICK, alerts, bkGuide, talks, extra, photoView } from './views.js';
+import { V, I, ui, esc, page, navHtml, taskForm, projForm, restoreForm, askForm, menuForm, mine, shown, NAV, PICK, alerts, bkGuide, talks, extra, photoView, upNow } from './views.js';
 import { spendForm, walletForm, carrierCard, invoiceForm, bookForm, book, inBook, clock, nextArt, running, openTasks } from './pages.js';
 import * as focus from './focus.js';
 import { holidayName } from './holidays.js';
@@ -63,7 +64,15 @@ const copy = s => (navigator.clipboard?.writeText(s) || Promise.reject()).then((
 function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1e4); }
 
 /* ---------- 一句話輸入 ---------- */
-const clean = () => { cmd.value = ''; LS.set('draft', ''); cbar.classList.remove('open'); hint(''); };
+/** 送出前先讓人看到會加成什麼、排在哪一天。停下來才顯示,讀螢幕的軟體才不會一直唸。 */
+let lt; const look = () => { clearTimeout(lt); lt = setTimeout(() => { if (!voice.active() && !ui.busy.cmd) hint(foresee(cmd.value)); }, 250); };
+function foresee(text) {
+  text = text.trim(); if (!text) return ''; const one = q => q.amt ? `${q.t || t('newSpend')} ${cash(q.amt)}` : `${q.t} ${q.rep ? t(q.rep) : nice(q.d)}${q.s ? ' ' + q.s + (q.e ? '–' + q.e : '') : ''}`;
+  const bits = parts(text), M = bits.map(p => money(p, today())); let L = null;
+  if (M.some(Boolean)) { const T = bits.map((p, i) => M[i] || quick(p, today(), ws())); if (T.every(Boolean)) L = T; }
+  L ||= many(text, today(), ws()) || [{ t: text, d: today() }]; return t('willAdd') + L.slice(0, 4).map(one).join(t('sepList')) + (L.length > 4 ? ' +' + (L.length - 4) : '');
+}
+const clean = () => { clearTimeout(lt); cmd.value = ''; LS.set('draft', ''); cbar.classList.remove('open'); hint(''); };
 async function run(text) {
   text = text.trim(); if (!text || ui.busy.cmd) return;
   const bits = parts(text), M = bits.map(p => money(p, today())); // 有寫金額的記帳,其他的照常排進計劃
@@ -142,7 +151,7 @@ async function hello() {
 const told = new Set(); let last = today();
 async function notify(s) { toast(s); if (!alerts() || !('Notification' in window) || Notification.permission !== 'granted') return; const reg = await navigator.serviceWorker?.getRegistration().catch(() => null); try { reg ? reg.showNotification(NAME, { body: s, icon: 'icons/192.png' }) : new Notification(NAME, { body: s }); } catch {} }
 // 分頁在背景時瀏覽器可能一分鐘才叫一次,所以上一分鐘的也算
-setInterval(() => { const n = hm(), d = today(), late = hm(new Date(Date.now() - 6e4)); for (const x of tasksOn(d)) if ((x.s === n || x.s === late) && !isDone(x, d) && !told.has(x.id + d)) { told.add(x.id + d); if (alerts()) notify(`${x.s} ${x.t}`); } nudge(n, late, d); if (last !== d) { if (ui.d === last) ui.d = d; last = d; fixed(); render(); } state(); }, 2e4);
+setInterval(() => { const n = hm(), d = today(), late = hm(new Date(Date.now() - 6e4)); for (const x of tasksOn(d)) if ((x.s === n || x.s === late) && !isDone(x, d) && !told.has(x.id + d)) { told.add(x.id + d); if (alerts()) notify(`${x.s} ${x.t}`); } nudge(n, late, d); if (last !== d) { if (ui.d === last) ui.d = d; last = d; fixed(); render(); } state(); if (page() === 'today' && !$('#up')?.contains(document.activeElement)) { const u = $('#up'), h = upNow(); if (u && u.dataset.h !== h) { u.innerHTML = h; u.dataset.h = h; } } }, 2e4);
 
 /** 小工具的提醒:吃藥照時間,喝水照間隔。 */
 function nudge(n, late, d) {
@@ -169,7 +178,7 @@ const A = {
   undo: () => { toast(t(back() ? 'undone' : 'noUndo')); render(true); }, mic, voice: e => { setVoice(+e.m); render(true, true); }, write: () => { if (cbar.classList.toggle('open')) cmd.focus(); }, reload: () => { ui.sw?.waiting ? ui.sw.waiting.postMessage('go') : location.reload(); },
   day: e => leaf(+e.n ? near(ui.d, +e.n, 'day') : today()), home: () => { if (page() === 'today') leaf(today()); else ui.d = today(); }, go: (e, b) => page() === 'calendar' ? motion.zoom(main, b.closest('.wk>div') || b, () => { ui.d = e.d; location.hash = 'today'; quietNav = true; render(true); main.scrollTop = 0; }) : go('today', e.d), month: (e, b) => { const f = () => { ui.mode = 'month'; go('calendar', e.d); }; page() === 'calendar' ? motion.zoom(main, b.parentElement, f) : f(); }, mode: e => { ui.mode = e.m; render(true, true); motion.enter(main); }, try: e => run(t(e.k)),
   jmon: e => { const n = +e.n, d = new Date(+(ui.jm || today()).slice(0, 4), +(ui.jm || today()).slice(5, 7) - 1 + n, 1); ui.jm = n && iso(d) <= today() ? iso(d).slice(0, 7) : null; render(true); }, lateAll: () => { ui.lateAll = !ui.lateAll; render(true); },
-  step: e => leaf(near(ui.d, +e.n)),
+  step: e => leaf(near(ui.d, +e.n)), sink: e => { LS.set('sink', +e.m); render(true, true); }, doneAll: e => { (ui.dn ||= {})[e.id] = !ui.dn[e.id]; render(true); }, upfocus: e => { ui.ft = get(e.id).t; go('focus'); },
   tick: e => { const done = !isDone(get(e.id), e.d); act(null, () => toggle(e.id, e.d)); if (done) { navigator.vibrate?.(8); const L = tasksOn(today()); if (L.length > 1 && L.every(x => isDone(x, today()))) toast(t('allDone')); } },
   mood: e => act(null, () => upsert('day-' + e.d, { k: 'day', d: e.d, mood: get('day-' + e.d).mood === +e.n ? 0 : +e.n })),
   newsTab: e => { ui.news = e.m; render(true, true); }, newsGo: () => freshNews(1), newsf: () => show(FORM.newsf()), newsAi: e => newsAi(e.m), newsTodo: e => { const x = news.cache().L[e.m]?.[e.i]; if (x) act(t('planned'), () => newTask({ t: str(news.said(lang)[x.u] || x.t, 200), d: today(), note: x.u })); },
@@ -239,7 +248,7 @@ document.addEventListener('submit', ev => {
 const pend = {}; let pt;
 function flush() { clearTimeout(pt); const e = document.activeElement, own = pend[e?.dataset?.save]; for (const id in pend) { const f = pend[id]; delete pend[id]; const k = id.split('-')[0]; upsert(id, S.has(id) ? f : { k, d: id.slice(k.length + 1), ...f }); } if (own) hints.mark(e, t('saved')); }
 document.addEventListener('compositionstart', () => comp = true); document.addEventListener('compositionend', ev => { comp = false; if (ev.target.dataset?.q != null) { ui.q = ev.target.value; render(true); } });
-main.addEventListener('input', ev => { const e = ev.target; if (e.dataset.save) { (pend[e.dataset.save] ||= {})[e.dataset.f] = e.value; clearTimeout(pt); pt = setTimeout(flush, 700); } else if (e.dataset.q != null && !ev.isComposing) { ui.q = e.value; render(true); } else if (e.type === 'range') e.nextElementSibling.textContent = e.value + '%'; });
+main.addEventListener('input', ev => { const e = ev.target; if (e.dataset.save) { (pend[e.dataset.save] ||= {})[e.dataset.f] = e.value; clearTimeout(pt); pt = setTimeout(flush, 700); } else if (e.dataset.q != null && !ev.isComposing) { ui.q = e.value; render(true); } else if (e.id === 'fmin') { $('#fshow').textContent = clock(Math.max(1, Math.min(600, Math.round(+e.value) || 25)) * 60); } else if (e.type === 'range') e.nextElementSibling.textContent = e.value + '%'; });
 main.addEventListener('change', ev => { const e = ev.target; if (e.type === 'range') act(null, () => patch(e.closest('[data-id]').dataset.id, { pct: +e.value })); if (e.id === 'vf' && e.files.length) addPhotos([...e.files]).catch(x => toast(why(x))); if (e.id === 'qf' && e.files.length) scan(e.files[0]); });
 const calm = () => setTimeout(() => { if (ptr) return; flush(); if (dirty) render(); }, 60);
 addEventListener('pointerdown', () => ptr = true, true); for (const x of ['pointerup', 'pointercancel']) addEventListener(x, () => { ptr = false; calm(); }, true); main.addEventListener('focusout', calm);
@@ -251,12 +260,13 @@ document.addEventListener('keydown', ev => {
   if (mod) { if (k === 'z' && !ev.shiftKey) { ev.preventDefault(); A.undo(); } return; }
   const n = +k, p = n ? shown()[n - 1] : null, f = p ? () => go(p[0]) : { n: () => A.new({ d: page() === 'today' ? ui.d : today() }), t: () => { linked = true; ui.d = today(); go('today'); }, '?': A.keyList }[k]; if (f) { ev.preventDefault(); f(); }
 });
-cmd.addEventListener('input', () => LS.set('draft', cmd.value));
+cmd.addEventListener('input', e => { LS.set('draft', cmd.value); if (!e.isComposing) look(); }); cmd.addEventListener('compositionend', look);
 
 /* ---------- 手勢 ---------- */
 let quietNav = false, linked = false, seen = page(); const spots = {}; // 按上一頁時回到剛才看的位置
 document.addEventListener('click', e => { if (e.target.closest?.('a[href^="#"]')) linked = true; }, true); main.addEventListener('scroll', () => { if (page() === seen) spots[seen] = main.scrollTop; }, { passive: true });
 motion.swipe(main, { can: () => ['today', 'calendar', 'money'].includes(page()) && !dlg.open, open: n => opens(near(ui.d, n)), commit: n => { ui.d = near(ui.d, n); render(true); main.scrollTop = 0; } });
+drag(main, { look: get, drop: (id, q) => act(q.s ? t('movedTo', { when: (q.d && q.d !== ui.d ? nice(q.d) + ' ' : '') + q.s + (q.e ? '–' + q.e : '') }) : t('movedTo', { when: nice(q.d) }), () => patch(id, q)) });
 motion.slide(main, { done: I.check, del: I.del }, (what, r) => what === 'del' ? act(t('deleted'), () => del(r.dataset.id)) : A.tick({ id: r.dataset.id, d: r.dataset.d }));
 motion.sheet(dlg); hints.tips(); hints.refresh(main, I.loop, () => !!sync.cfg() && !dlg.open, () => pull(true));
 document.addEventListener('keydown', ev => { const n = { ArrowLeft: -1, ArrowRight: 1 }[ev.key]; if (!n || ev.altKey || ev.ctrlKey || ev.metaKey || dlg.open || /INPUT|TEXTAREA|SELECT/.test(ev.target.tagName) || !['today', 'calendar', 'money'].includes(page())) return; ev.preventDefault(); leaf(near(ui.d, n)); });

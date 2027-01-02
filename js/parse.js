@@ -46,6 +46,7 @@ function quickZh(text, today, weekStart = 1) {
   if (cut(new RegExp(T + '\\s*(?:到|至|~|~|-)\\s*' + T))) { const a = read(m), b = read(m.slice(5), m[1]); if (!a || !b) return null; r.s = a[0]; r.e = b[0]; }
   else if (cut(new RegExp(T))) { const a = read(m); if (!a) return null; r.s = a[0]; if (new RegExp(T).test(s)) return null; }
   else if (cut(/早上|上午|中午|下午|傍晚|晚上/)) r.t0 = m[0];
+  if (dates && cut(/(?<=^|\s)(?:之前|以前|前)(?![往面後后台臺端輩辈任線线])/)) r.due = r.d; // 「週五前交報告」
   s = s.replace(/^[\s,,、]*(請|请)?(幫我|帮我)?(新增|加入|加上|加|記得|记得|提醒我|提醒|我要|我得|要|去)?(一個|一个|一筆|一笔)?(待辦|待办|行程|事項|事项)?[\s::,,]*(要|去)?/, x => /去$/.test(x) ? '去' : '').replace(/\s+/g, ' ').replace(/^[的,,、\s]+|[,,、\s]+$/g, '');
   if (!s) return null; r.t = (r.t0 && !r.s ? r.t0 : '') + s.replace(/,/g, '，'); delete r.t0; return r;
 }
